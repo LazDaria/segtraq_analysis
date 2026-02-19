@@ -1,0 +1,33 @@
+configfile: "config.yaml"
+
+data_path = config["paths"]["data_path"]
+geo_urls = config["geo_urls"]
+
+rule all:
+    input:
+        expand(data_path + "data_from_geo/{filename}", filename=[f.replace(".gz", "") for f in geo_urls.keys()]),
+        data_path + "fov_zarrs/"
+
+rule download_and_unzip:
+    output:
+        data_path + "data_from_geo/{filename}"  # unzipped CSV
+    params:
+        url=lambda wildcards: geo_urls[wildcards.filename + ".gz"]
+    shell:
+        """
+        mkdir -p $(dirname {output})
+        curl -L -o {output}.gz "{params.url}"
+        gunzip -f {output}.gz
+        """
+
+rule fov_splitting:
+    input:
+        cosmx_path = data_path + "data_from_geo/",
+    output:
+        zarr_path = directory(data_path + "fov_zarrs")
+    params:
+        dataset_id = "GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
+    conda: 
+        "envs/env_1.yaml"
+    script:
+        "scripts/01_fov_splitting.py"

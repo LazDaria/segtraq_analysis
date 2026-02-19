@@ -1,0 +1,11 @@
+name: env_1
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - jupyter
+  - pip
+  - pip:
+    - coverage==7.13.4
+    - spatialdata==0.7.2
+    - spatialdata-io==0.6.0
