@@ -203,7 +203,7 @@ def cosmx(
     shapes: dict[str, DaskDataFrame] = {}
     with tempfile.TemporaryDirectory() as tmpdir:
         assert transcripts_file is not None
-        gdf = gpd.read_file('../data/GSM9046088/GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx_polygons.csv')
+        gdf = gpd.read_file(path / f"{dataset_id}_polygons.csv")
         gdf.to_parquet(Path(tmpdir) / "polygons.parquet")
         ptable = pq.read_table(Path(tmpdir) / "polygons.parquet")
         for fov in fovs_counts:
@@ -222,6 +222,7 @@ def cosmx(
                 poly_series.reset_index(name="geometry"),
                 geometry="geometry"
             )
+            gdf["cellID"] = gdf["cellID"].astype(int)
             
             if len(sub_table) > 0:
                 shapes[f"{fov}_shapes"] = ShapesModel.parse(
@@ -246,4 +247,4 @@ sdata = cosmx(cosmx_path, dataset_id=dataset_id)
 fovs = [x.replace("_points", "") for x in sdata.points.keys()]
 for fov in fovs:
     sdata_subset = create_spatialdata_for_single_roi(sdata, roi=fov)
-    sdata.write(zarr_path + f'/{dataset_id}_{fov}.zarr')
+    sdata_subset.write(zarr_path + f'/{dataset_id}_{fov}.zarr')
