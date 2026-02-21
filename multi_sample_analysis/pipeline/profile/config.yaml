@@ -11,3 +11,6 @@ set-resources:
     fov_splitting:
         slurm_partition: bigmem
         mem_mb: 32000
+    run_segtraq:
+        slurm_partition: bigmem
+        mem_mb: 32000

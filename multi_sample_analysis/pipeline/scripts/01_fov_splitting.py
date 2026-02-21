@@ -184,7 +184,7 @@ def cosmx(
             for fov in fovs_counts:
                 aff = affine_transforms_to_global[fov]
                 sub_table = ptable.filter(pa.compute.equal(ptable.column(CosmxKeys.FOV), int(fov))).to_pandas()
-                sub_table[CosmxKeys.INSTANCE_KEY] = sub_table[CosmxKeys.INSTANCE_KEY].astype("category")
+                sub_table[CosmxKeys.INSTANCE_KEY] =sub_table[CosmxKeys.INSTANCE_KEY].astype(np.int64)
                 # we rename z because we want to treat the data as 2d
                 sub_table.rename(columns={"z": "z_raw"}, inplace=True)
                 if len(sub_table) > 0:
@@ -238,7 +238,8 @@ def cosmx(
 
 cosmx_path = snakemake.input.cosmx_path
 dataset_id = snakemake.params.dataset_id
-zarr_path = snakemake.output.zarr_path
+zarr_dir = snakemake.output.zarr_dir
+fov_list_file = snakemake.output.fov_list
 
 # === READING THE SPATIALDATA OBJECT ===
 sdata = cosmx(cosmx_path, dataset_id=dataset_id)
@@ -247,4 +248,9 @@ sdata = cosmx(cosmx_path, dataset_id=dataset_id)
 fovs = [x.replace("_points", "") for x in sdata.points.keys()]
 for fov in fovs:
     sdata_subset = create_spatialdata_for_single_roi(sdata, roi=fov)
-    sdata_subset.write(zarr_path + f'/{dataset_id}_{fov}.zarr')
+    sdata_subset.write(zarr_dir + f'/{dataset_id}_{fov}.zarr')
+
+# === WRITE FOV LIST FILE ===
+with open(fov_list_file, "w") as f:
+    for fov in fovs:
+        f.write(fov + "\n")
