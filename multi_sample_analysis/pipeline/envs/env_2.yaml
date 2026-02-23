@@ -1,0 +1,12 @@
+name: env_2
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - jupyter
+  - pip
+  - pip:
+    - coverage==7.13.4
+    - spatialdata==0.7.2
+    - scanpy==1.12.0
+    - git+https://github.com/LazDaria/SegTraQ
