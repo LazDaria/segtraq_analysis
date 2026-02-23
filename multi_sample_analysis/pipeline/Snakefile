@@ -1,0 +1,75 @@
+configfile: "config.yaml"
+
+data_path = config["paths"]["data_path"]
+geo_urls = config["geo_urls"]
+
+def get_fovs(wildcards):
+    checkpoint_output = checkpoints.fov_splitting.get(**wildcards)
+
+    fov_list_file = checkpoint_output.output.fov_list
+
+    with open(fov_list_file) as f:
+        fovs = [line.strip() for line in f]
+
+    return expand(
+        data_path + "segtraq_zarrs/{dataset_id}_{fov}.zarr",
+        dataset_id="GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx",
+        fov=fovs
+    )
+    
+def get_segtraq_outputs(wildcards):
+    checkpoint_output = checkpoints.fov_splitting.get(**wildcards)
+
+    fov_list_file = checkpoint_output.output.fov_list
+    dataset_id = "GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
+
+    with open(fov_list_file) as f:
+        fovs = [line.strip() for line in f]
+
+    return expand(
+        data_path + "segtraq_zarrs/{dataset_id}_{fov}.zarr",
+        dataset_id=dataset_id,
+        fov=fovs
+    )
+
+rule all:
+    input:
+        expand(data_path + "data_from_geo/{filename}", filename=[f.replace(".gz", "") for f in geo_urls.keys()]),
+        get_fovs,
+        get_segtraq_outputs
+
+rule download_and_unzip:
+    output:
+        data_path + "data_from_geo/{filename}"  # unzipped CSV
+    params:
+        url=lambda wildcards: geo_urls[wildcards.filename + ".gz"]
+    shell:
+        """
+        mkdir -p $(dirname {output})
+        curl -L -o {output}.gz "{params.url}"
+        gunzip -f {output}.gz
+        """
+
+checkpoint fov_splitting:
+    input:
+        cosmx_path = data_path + "data_from_geo/"
+    output:
+        zarr_dir = directory(data_path + "fov_zarrs"),
+        fov_list = data_path + "fov_zarrs/fov_list.txt"
+    params:
+        dataset_id = "GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
+    conda:
+        "envs/env_1.yaml"
+    script:
+        "scripts/01_fov_splitting.py"
+
+
+rule run_segtraq:
+    input:
+        zarr_path = data_path + "fov_zarrs/{dataset_id}_{fov}.zarr"
+    output:
+        zarr_path = directory(data_path + "segtraq_zarrs/{dataset_id}_{fov}.zarr")
+    conda:
+        "envs/env_2.yaml"
+    script:
+        "scripts/02_run_segtraq.py"
