@@ -1,0 +1,15 @@
+name: segtraq_env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - jupyter
+  - git
+  - pip
+  - pip:
+    - coverage==7.13.4
+    - spatialdata==0.7.2
+    - spatialdata-io
+    - scanpy==1.12.0
+    - -e /home/lazic/src/SegTraQ
+    #- git+https://github.com/LazDaria/SegTraQ
