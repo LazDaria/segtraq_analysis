@@ -9,4 +9,4 @@ dependencies:
     - coverage==7.13.4
     - spatialdata==0.7.2
     - scanpy==1.12.0
-    - git+https://github.com/LazDaria/SegTraQ
+    - git+https://github.com/LazDaria/SegTraQ  # post 0.3 with fixes from Daria

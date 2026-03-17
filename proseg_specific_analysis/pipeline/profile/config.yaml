@@ -1,0 +1,18 @@
+__use_yte__: true
+slurm: true
+jobs: 64
+latency-wait: 60
+use-conda: true
+default-resources:
+    slurm_account: huber
+    slurm_partition: htc-el8
+    runtime: 180
+set-resources:
+    run_proseg:
+        mem_mb_per_cpu: 8000
+        cpus_per_task: 32
+        slurm_partition: bigmem
+        runtime: 6000
+    run_segtraq:
+        slurm_partition: bigmem
+        mem_mb: 32000

@@ -14,3 +14,4 @@ set-resources:
     run_segtraq:
         slurm_partition: bigmem
         mem_mb: 32000
+        runtime: 720
