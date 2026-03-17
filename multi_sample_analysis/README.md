@@ -7,6 +7,8 @@ CosMx data, downloaded from: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=
 
 For now, we are only considering one TMA: GSM9046088, Lung_Adenocarcinoma_TMA1_CosMx
 
+For the scRNAseq, I initially used this dataset: https://cellxgene.cziscience.com/collections/0bebef1a-4607-4584-9070-dacf89a0d635
+
 ## Data Processing
 Processing already performed by the authors (see [here](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9046088)):
 CosMx SMI pipeline was performed to generate expMat, metadata, FOV positions, polygon and tx files.

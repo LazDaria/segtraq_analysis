@@ -1,0 +1,3 @@
+paths:
+    xenium_path: "data/Xenium_Pancreas/"
+    proseg_path: "data/Xenium_Pancreas/proseg_output"

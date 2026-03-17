@@ -36,6 +36,7 @@ rule all:
     input:
         expand(data_path + "data_from_geo/{filename}", filename=[f.replace(".gz", "") for f in geo_urls.keys()]),
         get_fovs,
+        data_path + "rna_seq/lund_adenocarcinoma_scrnaseq.h5ad",
         get_segtraq_outputs
 
 rule download_and_unzip:
@@ -49,7 +50,7 @@ rule download_and_unzip:
         curl -L -o {output}.gz "{params.url}"
         gunzip -f {output}.gz
         """
-
+        
 checkpoint fov_splitting:
     input:
         cosmx_path = data_path + "data_from_geo/"
@@ -63,10 +64,21 @@ checkpoint fov_splitting:
     script:
         "scripts/01_fov_splitting.py"
 
+rule download_rnaseq_reference:
+    output:
+        data_path + "rna_seq/lung_adenocarcinoma_scrnaseq.h5ad"
+    params:
+        url="https://datasets.cellxgene.cziscience.com/a95f7e58-a8fb-4fcd-b55f-e074cdae155b.h5ad"
+    shell:
+        """
+        mkdir -p $(dirname {output})
+        wget -O {output} {params.url}
+        """
 
 rule run_segtraq:
     input:
-        zarr_path = data_path + "fov_zarrs/{dataset_id}_{fov}.zarr"
+        zarr_path = data_path + "fov_zarrs/{dataset_id}_{fov}.zarr",
+        rna_ref_path = data_path + "rna_seq/lung_adenocarcinoma_scrnaseq.h5ad"
     output:
         zarr_path = directory(data_path + "segtraq_zarrs/{dataset_id}_{fov}.zarr")
     conda:

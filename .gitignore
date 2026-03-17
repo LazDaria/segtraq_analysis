@@ -29,3 +29,7 @@ data/
 
 # Checkpoints
 .ipynb_checkpoints/
+
+# Figures
+multi_sample_analysis/notebooks/figures/
+proseg_specific_analysis/notebooks/figures/

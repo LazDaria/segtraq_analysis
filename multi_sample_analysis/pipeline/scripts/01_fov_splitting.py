@@ -243,6 +243,8 @@ fov_list_file = snakemake.output.fov_list
 
 # === READING THE SPATIALDATA OBJECT ===
 sdata = cosmx(cosmx_path, dataset_id=dataset_id)
+# writing the full spatialdata object to zarr
+sdata.write(zarr_dir + f'/{dataset_id}.zarr')
 
 # === PUTTING EACH FOV INTO ITS OWN SDATA OBJECT ===
 fovs = [x.replace("_points", "") for x in sdata.points.keys()]
