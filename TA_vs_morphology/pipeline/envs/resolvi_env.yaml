@@ -1,0 +1,13 @@
+name: resolvi_env
+channels:
+  - conda-forge
+dependencies:
+  - python==3.12
+  - jupyter
+  - git
+  - pip
+  - pip:
+    - -e /home/lazic/src/SegTraQ
+    - coverage
+    - scvi-tools
+    #- git+https://github.com/LazDaria/SegTraQ
