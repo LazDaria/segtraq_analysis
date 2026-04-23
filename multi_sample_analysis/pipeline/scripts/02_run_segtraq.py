@@ -96,5 +96,9 @@ markers = segtraq.markers_from_reference(
 
 st.run_supervised(markers=markers)
 
+# compute UMAP with scanpy
+adata = st.sdata.tables['table']
+sc.tl.umap(adata)
+
 # write result to zarr
 st.sdata.write(output_path)
