@@ -25,3 +25,5 @@ Have a look at the snakemake pipeline in the `pipeline`folder. We used `snakemak
 tmux  # activate a tmux session to keep running when logged out
 snakemake --profile profile  # -n to do a dry-run
 ```
+
+Proseg was run with version 3.1.1.
