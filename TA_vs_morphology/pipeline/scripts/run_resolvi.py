@@ -3,31 +3,36 @@ from pathlib import Path
 import numpy as np
 import scanpy as sc
 import segtraq
+import scvi
 import spatialdata as sd
+from scipy.sparse import csr_matrix
 
 
 def _keep_gene(g: str) -> bool:
     g = str(g).upper()
     return not any(g.startswith(p) for p in ("MT-", "RPL", "RPS"))
 
-
 def _filter_genes(adata):
     keep = [_keep_gene(g) for g in adata.var_names]
     return adata[:, keep].copy()
 
+def _filter_low_count_cells(adata, min_counts=5):
+    counts_per_cell = np.asarray(adata.X.sum(axis=1)).ravel()
+    keep = counts_per_cell >= min_counts
+    return adata[keep].copy()
 
 def main():
     # ---- Snakemake IO ----
     in_zarr = Path(snakemake.input.sdata_zarr)  # noqa: F821
     out_zarr = Path(snakemake.output.out_zarr)  # noqa: F821
-
+    coordinate_system = snakemake.params.coordinate_system  # noqa: F821
     dataset = snakemake.wildcards.dataset  # noqa: F821
 
     # ---- Load spatialdata ----
     sdata_visium = sd.read_zarr(str(in_zarr))
 
     # ---- Set up SegTraQ ----
-    st_visium = segtraq.SegTraQ(
+    st_visium = segtraq.SegTraQ( #this computes centroids
         sdata_visium,
         images_key=f"{dataset}_hires_image",
         tables_key="cell_segmentations",
@@ -51,82 +56,45 @@ def main():
     print("Created and validated SegTraQ objects.")
 
     # ---- Remove NaN centroid cells ----
-    adata_q = st_visium.sdata[st_visium.tables_key]
-    if {"centroid_x", "centroid_y"}.issubset(adata_q.obs.columns):
-        nan_cells = adata_q.obs.loc[adata_q.obs[["centroid_x", "centroid_y"]].isna().any(axis=1), "cell_id"].tolist()
+    adata = st_visium.sdata[st_visium.tables_key]
+    if {"centroid_x", "centroid_y"}.issubset(adata.obs.columns):
+        nan_cells = adata.obs.loc[adata.obs[["centroid_x", "centroid_y"]].isna().any(axis=1), "cell_id"].tolist()
         if nan_cells:
             st_visium.filter_cells(col="cell_id", func=lambda s: ~s.isin(nan_cells))
 
     # ---- Remove unwanted genes (MT-, RPL, RPS) ----
-    adata_q = st_visium.sdata[st_visium.tables_key]
-    adata_q = _filter_genes(adata_q)
-    st_visium.sdata.tables[st_visium.tables_key] = adata_q.copy()
+    adata = st_visium.sdata[st_visium.tables_key]
+    adata = _filter_genes(adata)
 
-    # ---- Preprocess query table for downstream steps ----
-    adata_q = st_visium.sdata.tables[st_visium.tables_key]
-    adata_q.layers["counts"] = adata_q.X.copy()
-    sc.pp.normalize_total(adata_q, inplace=True)
-    sc.pp.log1p(adata_q)
-    sc.pp.highly_variable_genes(adata_q, flavor="seurat", n_top_genes=2000, inplace=True)
-    sc.pp.pca(adata_q, n_comps=50, use_highly_variable=True, svd_solver="arpack")
-    sc.pp.neighbors(adata_q)
-    sc.tl.umap(adata_q)
+    # ---- Remove low-count cells for ResolVI ----
+    adata = _filter_low_count_cells(adata, min_counts=5)
 
-    print("Preprocessing of query table done.")
+    st_visium.sdata.tables[st_visium.tables_key] = adata
 
-    # ---- Label transfer ----
-    st_visium.run_label_transfer(
-        adata_ref,
-        ref_cell_type="transfer_label",
-        inplace=True,
-        ref_ensemble_key=None,
-        query_ensemble_key=None,
-        tx_max=np.inf,
-        use_hvg=True,
+    print("Preprocessing of table done.")
+
+    # ---- ResolVI ----
+    adata_temp = adata.copy()
+    adata_temp.layers["counts"] = adata_temp.X.copy()
+    adata_temp.obsm['X_spatial'] = adata_temp.obs[['centroid_x', 'centroid_y']].values
+    scvi.external.RESOLVI.setup_anndata(adata_temp, labels_key=None, layer="counts")
+    model = scvi.external.RESOLVI(adata_temp)
+    model.train(max_epochs=100)
+    samples_corr = model.sample_posterior(
+        model=model.module.model_corrected,
+        return_sites=['px_rate'],
+        summary_fun={"post_sample_q50": np.median},  # or q25 for stronger correction
+        num_samples=3,
     )
 
-    print("Label transfer done")
+    corrected_counts = np.rint(samples_corr["post_sample_q50"]["px_rate"]).astype(int)
+    print("Resolvi done.")
 
-    # ---- Baseline ----
-    st_visium.run_baseline()
-
-    print("Baseline done.")
-
-    # ---- Clustering stability ----
-    st_visium.run_clustering_stability(use_hvg=True)
-
-    print("Clustering stability done.")
-
-    # ---- Region similarity ----
-    st_visium.run_region_similarity()
-
-    print("Region similarity done.")
-
-    # ---- Supervised ----
-    adata_q = st_visium.sdata.tables[st_visium.tables_key]
-    common_genes = adata_q.var_names[adata_q.var_names.isin(adata_ref.var_names)]
-
-    adata_ref = adata_ref[:, common_genes]
-
-    markers = segtraq.markers_from_reference(
-        adata_ref,
-        cell_type_key="transfer_label",
-    )
-
-    print("Markers identified.")
-
-    st_visium.run_supervised(markers=markers, cell_type_key="transferred_cell_type")
-
-    print("Supervised module done.")
-
-    # ---- Point statistics ----
-    st_visium.run_point_statistics()
-
-    print("Point statistics done.")
+    st_visium.sdata.tables[st_visium.tables_key].X = csr_matrix(corrected_counts)
+    print("Table written back to SpatialData object.")
 
     # ---- Write output SpatialData ----
     st_visium.sdata.write(str(out_zarr), overwrite=True)
-
 
 if __name__ == "__main__":
     main()

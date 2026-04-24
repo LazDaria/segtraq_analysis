@@ -9,15 +9,6 @@ def _safe_delete(mapping, key: str):
     if key in mapping:
         del mapping[key]
 
-def crop(ws, bb_xmin, bb_ymin, bb_xmax, bb_ymax, cs):
-    return ws.query.bounding_box(
-        axes=["x", "y"],
-        min_coordinate=[bb_xmin, bb_ymin],
-        max_coordinate=[bb_xmax, bb_ymax],
-        target_coordinate_system=cs,
-    )
-
-
 def main():
     sample_dir = Path(snakemake.params.sample_dir)  # noqa: F821
     output_zarr = Path(snakemake.output.zarr)       # noqa: F821
@@ -41,7 +32,7 @@ def main():
     )
 
     # Convert bins to points (molecules-like points)
-    sdata_visium = segtraq.bins_to_molecules_points(
+    sdata_visium = segtraq.bins_to_transcripts(
         sdata_visium,
         tables_key=tables_key,
         bins_shapes_key=bins_shapes_key,
@@ -55,19 +46,8 @@ def main():
     _safe_delete(sdata_visium.shapes, bins_shapes_key)
     _safe_delete(sdata_visium.tables, "nucleus_segmentations")
     _safe_delete(sdata_visium.tables, tables_key)
-    
-    # crop - delete later
-    bb_xmin = 10000
-    bb_ymin = 10000
-    bb_w = 5000
-    bb_h = 5000
 
-
-    bb_xmax = bb_xmin + bb_w
-    bb_ymax = bb_ymin + bb_h
-    sdata_visium_crop = crop(sdata_visium, bb_xmin, bb_ymin, bb_xmax, bb_ymax, cs=coordinate_system)
-
-    sdata_visium_crop.write(str(output_zarr), overwrite=True)
+    sdata_visium.write(str(output_zarr), overwrite=True)
 
 if __name__ == "__main__":
     main()

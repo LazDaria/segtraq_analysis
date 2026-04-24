@@ -52,6 +52,8 @@ def main():
         nucleus_shapes_cell_id_key="cell_id",
     )
 
+    print("Created and validated SegTraQ objects.")
+
     # ---- Remove NaN centroid cells ----
     adata_q = st_visium.sdata[st_visium.tables_key]
     if {"centroid_x", "centroid_y"}.issubset(adata_q.obs.columns):
@@ -73,6 +75,8 @@ def main():
     sc.pp.pca(adata_q, n_comps=50, use_highly_variable=True, svd_solver="arpack")
     sc.pp.neighbors(adata_q)
     sc.tl.umap(adata_q)
+
+    print("Preprocessing of query table done.")
 
     # ---- Load reference scRNAseq ----
     adata_ref = sc.read_10x_mtx(str(sc_matrix_dir))
@@ -110,6 +114,8 @@ def main():
         }
     )
 
+    print("Preprocessing of reference data done.")
+
     # ---- Label transfer ----
     st_visium.run_label_transfer(
         adata_ref,
@@ -121,14 +127,22 @@ def main():
         use_hvg=True,
     )
 
+    print("Label transfer done")
+
     # ---- Baseline ----
     st_visium.run_baseline()
+
+    print("Baseline done.")
 
     # ---- Clustering stability ----
     st_visium.run_clustering_stability(use_hvg=True)
 
+    print("Clustering stability done.")
+
     # ---- Region similarity ----
     st_visium.run_region_similarity()
+
+    print("Region similarity done.")
 
     # ---- Supervised ----
     adata_q = st_visium.sdata.tables[st_visium.tables_key]
@@ -141,10 +155,16 @@ def main():
         cell_type_key="transfer_label",
     )
 
+    print("Markers identified.")
+
     st_visium.run_supervised(markers=markers, cell_type_key="transferred_cell_type")
+
+    print("Supervised module done.")
 
     # ---- Point statistics ----
     st_visium.run_point_statistics()
+
+    print("Point statistics done.")
 
     # ---- Write output SpatialData ----
     st_visium.sdata.write(str(out_zarr), overwrite=True)
