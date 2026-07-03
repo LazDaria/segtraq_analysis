@@ -69,79 +69,82 @@ resolvi_segtraq_targets = [directory(p) for p in expand(
 
 rule all:
     input:
-        # download_targets,
-        # extract_done_targets,
-        # zarr_targets,
-        # segtraq_targets,
-        # resolvi_targets,
+        download_targets,
+        extract_done_targets,
+        zarr_targets,
+        segtraq_targets,
+        resolvi_targets,
         resolvi_segtraq_targets
 
-# rule download_file:
-#     output:
-#         filepath = data_path + "10x_ovary/{dataset}/{filename}"
-#     params:
-#         url = lambda wc: ALL_DATASETS[wc.dataset]["urls"][wc.filename]
-#     shell:
-#         r"""
-#         mkdir -p "$(dirname {output.filepath})"
-#         curl --http1.1 -L --fail --retry 10 --retry-delay 10 \
-#              --continue-at - -o {output.filepath} "{params.url}"
-#         """
+rule download_file:
+    output:
+        filepath = data_path + "10x_ovary/{dataset}/{filename}"
+    params:
+        url = lambda wc: ALL_DATASETS[wc.dataset]["urls"][wc.filename]
+    shell:
+        r"""
+        mkdir -p "$(dirname {output.filepath})"
+        curl --http1.1 -L --fail --retry 10 --retry-delay 10 \
+             --continue-at - -o {output.filepath} "{params.url}"
+        """
 
-# rule extract_targz:
-#     input:
-#         archive = data_path + "10x_ovary/{dataset}/{archive_name}.tar.gz"
-#     output:
-#         done = data_path + "10x_ovary/{dataset}/extracted/{archive_name}.done"
-#     shell:
-#         r"""
-#         mkdir -p "$(dirname {output.done})"
-#         tar -xvzf {input.archive} -C "$(dirname {input.archive})"
-#         touch {output.done}
-#         """
+rule extract_targz:
+    input:
+        archive = data_path + "10x_ovary/{dataset}/{archive_name}.tar.gz"
+    output:
+        done = data_path + "10x_ovary/{dataset}/extracted/{archive_name}.done"
+    shell:
+        r"""
+        mkdir -p "$(dirname {output.done})"
+        tar -xvzf {input.archive} -C "$(dirname {input.archive})"
+        touch {output.done}
+        """
 
-# rule convert_bins_to_points:
-#     input:
-#         binned_done  = data_path + "10x_ovary/{dataset}/extracted/{dataset}_binned_outputs.done",
-#         segm_done    = data_path + "10x_ovary/{dataset}/extracted/{dataset}_segmented_outputs.done",
-#     output:
-#         zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}.zarr"),
-#     params:
-#         sample_dir = lambda wc: data_path + f"10x_ovary/{wc.dataset}",
-#         tables_key = "square_002um",
-#         bins_shapes_key = lambda wc: f"{wc.dataset}_square_002um",
-#         coordinate_system = lambda wc: wc.dataset,
-#         cell_shapes_key = lambda wc: f"{wc.dataset}_cell_segmentations",
-#     conda:
-#         "envs/segtraq_env.yaml"
-#     script:
-#         "scripts/convert_bins_to_points.py"
+rule convert_bins_to_points:
+    input:
+        binned_done  = data_path + "10x_ovary/{dataset}/extracted/{dataset}_binned_outputs.done",
+        segm_done    = data_path + "10x_ovary/{dataset}/extracted/{dataset}_segmented_outputs.done",
+    output:
+        zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}.zarr"),
+    params:
+        sample_dir = lambda wc: data_path + f"10x_ovary/{wc.dataset}",
+        tables_key = "square_002um",
+        bins_shapes_key = lambda wc: f"{wc.dataset}_square_002um",
+        coordinate_system = lambda wc: wc.dataset,
+        cell_shapes_key = lambda wc: f"{wc.dataset}_cell_segmentations",
+    conda:
+        "envs/segtraq_env2.yaml"
+    script:
+        "scripts/convert_bins_to_points.py"
 
-# rule run_segtraq:
-#     input:
-#         sdata_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}.zarr"),
-#         scrna_mtx_done = data_path + f"10x_ovary/{SCRNA_DATASET}/extracted/{SCRNA_DATASET}_count_filtered_feature_bc_matrix.done",
-#         sc_annotation_csv = data_path + f"10x_ovary/{SCRNA_DATASET}/FLEX_Ovarian_Barcode_Cluster_Annotation.csv",
-#     output:
-#         out_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}_segtraq.zarr"),
-#     conda:
-#         "envs/segtraq_env.yaml"
-#     params:
-#         sc_matrix_dir = data_path + f"10x_ovary/{SCRNA_DATASET}/filtered_feature_bc_matrix",
-#     script:
-#         "scripts/run_segtraq.py"
+rule run_segtraq:
+    input:
+        sdata_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}.zarr"),
+        scrna_mtx_done = data_path + f"10x_ovary/{SCRNA_DATASET}/extracted/{SCRNA_DATASET}_count_filtered_feature_bc_matrix.done",
+        sc_annotation_csv = data_path + f"10x_ovary/{SCRNA_DATASET}/FLEX_Ovarian_Barcode_Cluster_Annotation.csv",
+    output:
+        out_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}_segtraq.zarr"),
+    conda:
+        "envs/segtraq_env2.yaml"
+    params:
+        sc_matrix_dir = data_path + f"10x_ovary/{SCRNA_DATASET}/filtered_feature_bc_matrix",
+    script:
+        "scripts/run_segtraq.py"
 
-# rule run_resolvi:
-#     input:
-#         sdata_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}.zarr"),
-#     output:
-#         out_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}_resolvi_corrected.zarr"),
-#     params: 
-#         coordinate_system = lambda wc: wc.dataset,
-#     conda:
-#         "envs/resolvi_env.yaml"
-#     script:
-#         "scripts/run_resolvi.py"
+rule run_resolvi:
+    input:
+        sdata_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}.zarr"),
+    output:
+        out_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}_resolvi_corrected.zarr"),
+    params: 
+        coordinate_system = lambda wc: wc.dataset,
+    conda:
+        "envs/resolvi_env2.yaml"
+    shell:
+        """
+        export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+        python scripts/run_resolvi.py
+        """
 
 rule run_segtraq_resolvi_corrected:
     input:
@@ -151,7 +154,7 @@ rule run_segtraq_resolvi_corrected:
     output:
         out_zarr = directory(data_path + "10x_ovary/{dataset}/sdata/{dataset}_resolvi_corrected_segtraq.zarr"),
     conda:
-        "envs/segtraq_env3.yaml"
+        "envs/segtraq_env2.yaml"
     params:
         sc_matrix_dir = data_path + f"10x_ovary/{SCRNA_DATASET}/filtered_feature_bc_matrix",
     script:

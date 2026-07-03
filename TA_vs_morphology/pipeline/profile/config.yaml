@@ -14,13 +14,13 @@ set-resources:
     run_segtraq:
         slurm_partition: bigmem
         mem_mb: 1024G
-        runtime: 1840
+        runtime: 6000
     run_resolvi:
         mem_mb: 512G
-        runtime: 1440
+        runtime: 6000
         slurm_partition: gpu-training
         slurm_gres: gpu:1
     run_segtraq_resolvi_corrected:
         slurm_partition: bigmem
         mem_mb: 1024G
-        runtime: 1840
+        runtime: 6000

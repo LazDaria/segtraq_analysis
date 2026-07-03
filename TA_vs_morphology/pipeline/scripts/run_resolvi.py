@@ -84,13 +84,13 @@ def main():
         model=model.module.model_corrected,
         return_sites=['px_rate'],
         summary_fun={"post_sample_q50": np.median},  # or q25 for stronger correction
-        num_samples=3,
     )
 
     corrected_counts = np.rint(samples_corr["post_sample_q50"]["px_rate"]).astype(int)
     print("Resolvi done.")
 
     st_visium.sdata.tables[st_visium.tables_key].X = csr_matrix(corrected_counts)
+    st_visium.sdata.tables[st_visium.tables_key].layers["resolvi_corrected"] = csr_matrix(samples_corr["post_sample_q50"]["px_rate"])
     print("Table written back to SpatialData object.")
 
     # ---- Write output SpatialData ----
