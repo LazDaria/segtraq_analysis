@@ -7,6 +7,7 @@ dependencies:
   - pip
   - pip:
     - coverage==7.13.4
-    - spatialdata==0.7.2
+    - spatialdata==0.7.3  # used to be 0.7.2
     - scanpy==1.12.0
-    - git+https://github.com/LazDaria/SegTraQ  # post 0.3 with fixes from Daria
+    - leidenalg
+    - git+https://github.com/LazDaria/SegTraQ  # last updated: 11-06-2026

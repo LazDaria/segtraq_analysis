@@ -44,25 +44,10 @@ st = segtraq.SegTraQ(
 
 # running methods
 # excluding methods where we need transferred labels
-
-# excluding control transcripts
-st.filter_control_and_low_quality_transcripts(min_qv=None)
-
-# BL
 st.run_baseline()
-
-# CS
-adata = st.sdata.tables['table']
-sc.pp.neighbors(adata)
 st.run_clustering_stability()
-
-# VL
 st.vl.similarity_top_bottom()
-
-# RS
 st.run_region_similarity()
-    
-# PS
 st.ps.distance_to_centroid()
 st.ps.distance_to_membrane()
 st.ps.membrane_distance_skewness()

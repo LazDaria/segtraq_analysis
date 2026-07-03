@@ -13,6 +13,12 @@ set-resources:
         cpus_per_task: 32
         slurm_partition: bigmem
         runtime: 6000
+    run_segtraq_xenium_segmentation:
+        slurm_partition: bigmem
+        mem_mb: 32000
+    convert_reference_to_h5ad:
+        slurm_partition: bigmem
+        mem_mb: 32000
     run_segtraq:
         slurm_partition: bigmem
         mem_mb: 32000
