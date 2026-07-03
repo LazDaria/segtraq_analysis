@@ -94,27 +94,27 @@ st = segtraq.SegTraQ(
     tables_centroid_y_key="centroid_y",
 )
 
+# THIS DOES NOT CONTAIN COUNTS, SO WE CANNOT USE IT
+# reading the reference RNAseq dataset
+#adata_ref = ad.read_h5ad(snakemake.input.reference_h5ad)
+#print(adata_ref)
+# setting the var names to the gene symbols
+#adata_ref.var_names = adata_ref.var['features'].values
+
 # running methods
-# excluding methods where we need transferred labels
-
-# excluding control transcripts
-st.filter_control_and_low_quality_transcripts(min_qv=None)
-
-# BL
 st.run_baseline()
 
-# CS
-adata = st.sdata.tables['table']
-sc.pp.neighbors(adata)
-st.run_clustering_stability()
-
-# VL
+#shapes_key_list = ["cell_boundaries_z0", "cell_boundaries_z1", "cell_boundaries_z2", "cell_boundaries_z3"]
+#st.run_volume(
+#    adata_ref=adata_ref,
+#    ref_cell_type="Cell_type",
+#    heterotypic_overlap_kwargs={"shapes_key_list": shapes_key_list},
+#)
 st.vl.similarity_top_bottom()
+st.vl.vertical_signal_integrity_per_cell()
 
-# RS
+st.run_clustering_stability()
 st.run_region_similarity()
-    
-# PS
 st.ps.distance_to_centroid()
 st.ps.distance_to_membrane()
 st.ps.membrane_distance_skewness()

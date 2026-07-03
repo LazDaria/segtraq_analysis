@@ -1,0 +1,64 @@
+name: segger_env
+channels:
+  - rapidsai
+  - nvidia
+  - conda-forge
+
+dependencies:
+  - python=3.11
+  - cuda-version=12.1
+  - numpy=1.26.4
+  - scipy
+  - scikit-image
+  - scikit-learn
+  - pandas=2.2.1
+  - pyarrow=14.0.2
+  - h5py
+  - zarr
+  - anndata
+  - geopandas
+  - shapely
+  - matplotlib
+  - seaborn
+  - numba=0.63.1
+  - llvmlite=0.46.0
+  - tqdm
+  - pyyaml
+  - git
+  - pip
+
+  # RAPIDS via conda — avoids pypi.nvidia.com entirely
+  - rapidsai::cudf=24.4
+  - rapidsai::cuml=24.4
+  - rapidsai::cuspatial=24.4
+  - rapidsai::cugraph=24.4
+  - rapidsai::rmm=24.4
+
+  - pip:
+    - --extra-index-url https://download.pytorch.org/whl/cu121
+    - --find-links https://data.pyg.org/whl/torch-2.5.0+cu121.html
+
+    # PyTorch
+    - torch==2.5.0+cu121
+    - torchvision==0.20.0+cu121
+
+    # PyG
+    - torch-geometric==2.7.0
+    - torch-scatter==2.1.2
+
+    # CuPy
+    - cupy-cuda12x==13.6.0
+
+    # segger dependencies
+    - attrs
+    - rich
+    - cyclopts
+    - lightning==2.6.1
+    - torchmetrics
+    - scanpy
+    - polars
+    
+    - numpy==1.26.4  # force correct version after conda
+
+    # segger
+    - git+https://github.com/dpeerlab/segger.git

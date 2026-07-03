@@ -4,6 +4,7 @@ import os
 
 xenium_path = config["paths"]["xenium_path"]
 proseg_path = config["paths"]["proseg_path"]
+reference_path = config["paths"]["reference_path"]
 
 PROSEG_MODES = [
     "with_repositioning_with_3d",
@@ -16,7 +17,8 @@ rule all:
     input:
         expand(proseg_path + "/{mode}/xenium_pancreas_proseg3.zarr", mode=PROSEG_MODES),
         xenium_path + "segtraq_output/xenium_segmentation/xenium_pancreas.zarr",
-        expand(xenium_path + "segtraq_output/{mode}/xenium_pancreas.zarr", mode=PROSEG_MODES)
+        expand(xenium_path + "segtraq_output/{mode}/xenium_pancreas.zarr", mode=PROSEG_MODES),
+        os.path.join(reference_path, "pancreas.h5ad")
         
 rule download_and_unzip_data:
     output:
@@ -53,6 +55,28 @@ rule run_proseg:
                --output-spatialdata {output.zarr}
         """
 
+rule download_reference_rnaseq:
+    output:
+        rds = os.path.join(reference_path, "pancreas.rds")
+    params:
+        url = "https://zenodo.org/records/6024273/files/pk_all.rds?download=1"
+    shell:
+        """
+        mkdir -p {reference_path}
+        curl -L "{params.url}" -o {output.rds}
+        """
+
+rule convert_reference_to_h5ad:
+    input:
+        rds = os.path.join(reference_path, "pancreas.rds")
+    output:
+        h5Seurat = os.path.join(reference_path, "pancreas.h5Seurat"),
+        h5ad = os.path.join(reference_path, "pancreas.h5ad")
+    conda:
+        "envs/r_env.yaml"
+    script:
+        "scripts/01_convert_rds_to_h5ad.R"
+
 rule run_segtraq_xenium_segmentation:
     input:
         xenium_path = xenium_path,
@@ -62,12 +86,13 @@ rule run_segtraq_xenium_segmentation:
         "envs/env_1.yaml"
     script:
         "scripts/01_run_segtraq_xenium_segmentation.py"
-        
+
 rule run_segtraq:
     input:
         xenium_path = xenium_path,
         proseg_polygon_path = proseg_path + "/{mode}/cell-polygons-layers.geojson.gz",
-        proseg_zarr = proseg_path + "/{mode}/xenium_pancreas_proseg3.zarr"
+        proseg_zarr = proseg_path + "/{mode}/xenium_pancreas_proseg3.zarr",
+        reference_h5ad = os.path.join(reference_path, "pancreas.h5ad")
     output:
         zarr_path = directory(xenium_path + "segtraq_output/{mode}/xenium_pancreas.zarr")
     conda:
