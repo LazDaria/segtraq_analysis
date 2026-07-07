@@ -22,7 +22,7 @@ node_modules
 .sass-cache
 
 # Data
-data/
+**/data
 
 # Snakemake
 .snakemake/

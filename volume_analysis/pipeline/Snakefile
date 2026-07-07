@@ -1,0 +1,115 @@
+configfile: "config.yaml"
+
+import os
+
+xenium_path = config["paths"]["xenium_path"]
+proseg_path = config["paths"]["proseg_path"]
+reference_path = config["paths"]["reference_path"]
+
+PROSEG_MODES = [
+    "with_repositioning_with_3d",
+    "with_repositioning_no_3d",
+    "no_repositioning_with_3d",
+    "no_repositioning_no_3d",
+]
+
+rule all:
+    input:
+        os.path.join(reference_path, "mouse_brain_final.h5ad"),
+        directory(os.path.join(xenium_path, "xenium_mouse_brain.zarr")),
+        expand(
+            os.path.join(proseg_path, "{mode}", "xenium_mouse_brain_proseg3_segtraq.zarr"),
+            mode=PROSEG_MODES,
+        )
+        
+rule download_and_unzip_data:
+    output:
+        transcripts = os.path.join(xenium_path, "transcripts.csv.gz")
+    params:
+        url="https://cf.10xgenomics.com/samples/xenium/1.0.2/Xenium_V1_FF_Mouse_Brain_MultiSection_1/Xenium_V1_FF_Mouse_Brain_MultiSection_1_outs.zip"
+    shell:
+        """
+        mkdir -p {xenium_path}
+        curl -L "{params.url}" -o {xenium_path}/archive.zip
+        unzip -o {xenium_path}/archive.zip -d {xenium_path}
+        """
+
+rule run_proseg:
+    input:
+        transcripts = os.path.join(xenium_path, "transcripts.csv.gz")
+    output:
+        zarr = directory(proseg_path + "/{mode}/xenium_mouse_brain_proseg3.zarr"),
+        polygons = proseg_path + "/{mode}/cell-polygons-layers.geojson.gz"
+    params:
+        extra = lambda wildcards: {
+            "with_repositioning_with_3d": "",
+            "with_repositioning_no_3d": "--voxel-layers 1",
+            "no_repositioning_with_3d": "--no-diffusion",
+            "no_repositioning_no_3d": "--no-diffusion --voxel-layers 1",
+        }[wildcards.mode]
+    shell:
+        """
+        mkdir -p {proseg_path}/{wildcards.mode}
+        proseg_v3 --xenium {input.transcripts} \
+               --overwrite \
+               {params.extra} \
+               --output-cell-polygon-layers {output.polygons} \
+               --output-spatialdata {output.zarr}
+        """
+
+rule create_reference:
+    output:
+        h5ad_file = os.path.join(reference_path, "mouse_brain.h5ad")
+    params:
+        ref_path = reference_path,
+        cells_per_subclass = 500
+    conda:
+        "envs/allen.yaml"
+    script:
+        "scripts/01_create_reference.py"
+
+rule create_xenium_spatialdata:
+    input:
+        transcripts = os.path.join(xenium_path, "transcripts.csv.gz"),
+    output:
+        spatialdata = directory(xenium_path + "xenium_mouse_brain.zarr")
+    conda:
+        "envs/spatialdata.yaml"
+    script:
+        "scripts/02_create_xenium_spatialdata.py"
+
+rule create_proseg_spatialdata:
+    input:
+        xenium_sdata = xenium_path + "xenium_mouse_brain.zarr",
+        proseg_polygon_path = proseg_path + "/{mode}/cell-polygons-layers.geojson.gz",
+        proseg_zarr = proseg_path + "/{mode}/xenium_mouse_brain_proseg3.zarr",
+    output:
+        spatialdata = directory(proseg_path + "/{mode}/xenium_mouse_brain_proseg3_full.zarr")
+    conda:
+        "envs/spatialdata.yaml"
+    script:
+        "scripts/03_create_proseg_spatialdata.py"
+
+rule map_genes_to_ref:
+    input:
+        h5ad_file = reference_path + "mouse_brain.h5ad",
+    output:
+        h5ad_file_final = reference_path + "mouse_brain_final.h5ad",
+    conda:
+        "envs/allen.yaml"
+    script:
+        "scripts/04_map_genes_to_ref.py"
+
+rule run_segtraq:
+    input:
+        h5ad_file = reference_path + "mouse_brain_final.h5ad",
+        proseg_sdata = proseg_path + "/{mode}/xenium_mouse_brain_proseg3_full.zarr",
+    output:
+        segtraq_sdata = directory(proseg_path + "/{mode}/xenium_mouse_brain_proseg3_segtraq.zarr")
+    conda:
+        "envs/segtraq.yaml"
+    script:
+        "scripts/05_run_segtraq.py"
+
+
+
