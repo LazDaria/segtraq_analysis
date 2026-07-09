@@ -1,14 +1,13 @@
-name: segtraq
+name: segtraq_sd
 channels:
   - conda-forge
 dependencies:
-  - python=3.12
+  - python=3.13
   - jupyter
   - pip
   - pip:
-    - coverage==7.13.4
-    - spatialdata==0.7.3
-    - spatialdata-io==0.6.0
-    - scanpy==1.12.0
+    - spatialdata==0.8.0
+    - spatialdata-io==0.7.1
+    - scanpy==1.12.1
     - leidenalg
     - git+https://github.com/LazDaria/SegTraQ

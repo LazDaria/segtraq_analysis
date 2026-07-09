@@ -13,6 +13,17 @@ PROSEG_MODES = [
     "no_repositioning_no_3d",
 ]
 
+REASSIGN_PAIRS = {
+    "with_repositioning": {
+        "mode_2d": "with_repositioning_no_3d",
+        "mode_3d": "with_repositioning_with_3d",
+    },
+    "no_repositioning": {
+        "mode_2d": "no_repositioning_no_3d",
+        "mode_3d": "no_repositioning_with_3d",
+    },
+}
+
 rule all:
     input:
         os.path.join(reference_path, "mouse_brain_final.h5ad"),
@@ -20,6 +31,15 @@ rule all:
         expand(
             os.path.join(proseg_path, "{mode}", "xenium_mouse_brain_proseg3_segtraq.zarr"),
             mode=PROSEG_MODES,
+        ),
+        expand(
+            os.path.join(
+                proseg_path,
+                "reassigned_3d_rescued_to_2d",
+                "{pair}",
+                "xenium_mouse_brain_proseg3_segtraq_rescued.zarr",
+            ),
+            pair=REASSIGN_PAIRS.keys(),
         )
         
 rule download_and_unzip_data:
@@ -107,9 +127,56 @@ rule run_segtraq:
     output:
         segtraq_sdata = directory(proseg_path + "/{mode}/xenium_mouse_brain_proseg3_segtraq.zarr")
     conda:
-        "envs/segtraq.yaml"
+        "envs/segtraq_sd.yaml"
     script:
         "scripts/05_run_segtraq.py"
 
+rule reassign_3d_rescued_to_2d:
+    input:
+        sdata_2d=lambda wc: os.path.join(
+            proseg_path,
+            REASSIGN_PAIRS[wc.pair]["mode_2d"],
+            "xenium_mouse_brain_proseg3_full.zarr",
+        ),
+        sdata_3d=lambda wc: os.path.join(
+            proseg_path,
+            REASSIGN_PAIRS[wc.pair]["mode_3d"],
+            "xenium_mouse_brain_proseg3_full.zarr",
+        ),
+    output:
+        sdata_reassigned=directory(
+            os.path.join(
+                proseg_path,
+                "reassigned_3d_rescued_to_2d",
+                "{pair}",
+                "xenium_mouse_brain_proseg3_full_rescued.zarr",
+            )
+        )
+    conda:
+        "envs/spatialdata.yaml"
+    script:
+        "scripts/06_rescue_transcripts_2D.py"
 
 
+rule run_segtraq_rescued:
+    input:
+        h5ad_file=reference_path + "mouse_brain_final.h5ad",
+        proseg_sdata=os.path.join(
+            proseg_path,
+            "reassigned_3d_rescued_to_2d",
+            "{pair}",
+            "xenium_mouse_brain_proseg3_full_rescued.zarr",
+        ),
+    output:
+        segtraq_sdata=directory(
+            os.path.join(
+                proseg_path,
+                "reassigned_3d_rescued_to_2d",
+                "{pair}",
+                "xenium_mouse_brain_proseg3_segtraq_rescued.zarr",
+            )
+        )
+    conda:
+        "envs/segtraq_sd.yaml"
+    script:
+        "scripts/05_run_segtraq.py"
