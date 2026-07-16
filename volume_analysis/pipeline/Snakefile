@@ -24,6 +24,11 @@ REASSIGN_PAIRS = {
     },
 }
 
+PROJECT_2D_MODES = {
+    "with_repositioning": "with_repositioning_with_3d",
+    "no_repositioning": "no_repositioning_with_3d",
+}
+
 rule all:
     input:
         os.path.join(reference_path, "mouse_brain_final.h5ad"),
@@ -40,7 +45,16 @@ rule all:
                 "xenium_mouse_brain_proseg3_segtraq_rescued.zarr",
             ),
             pair=REASSIGN_PAIRS.keys(),
-        )
+        ),
+        expand(
+            os.path.join(
+                proseg_path,
+                "projected_2d",
+                "{pair}",
+                "xenium_mouse_brain_proseg3_segtraq_projected_2d.zarr",
+            ),
+            pair=PROJECT_2D_MODES.keys(),
+        ),
         
 rule download_and_unzip_data:
     output:
@@ -174,6 +188,55 @@ rule run_segtraq_rescued:
                 "reassigned_3d_rescued_to_2d",
                 "{pair}",
                 "xenium_mouse_brain_proseg3_segtraq_rescued.zarr",
+            )
+        )
+    conda:
+        "envs/segtraq_sd.yaml"
+    script:
+        "scripts/05_run_segtraq.py"
+
+
+rule project_transcripts_2d:
+    input:
+        sdata_3d=lambda wc: os.path.join(
+            proseg_path,
+            PROJECT_2D_MODES[wc.pair],
+            "xenium_mouse_brain_proseg3_full.zarr",
+        )
+    output:
+        sdata_projected_2d=directory(
+            os.path.join(
+                proseg_path,
+                "projected_2d",
+                "{pair}",
+                "xenium_mouse_brain_proseg3_full_projected_2d.zarr",
+            )
+        )
+    conda:
+        "envs/spatialdata.yaml"
+    script:
+        "scripts/07_project_transcripts_2D.py"
+
+
+rule run_segtraq_projected:
+    input:
+        h5ad_file=os.path.join(
+            reference_path,
+            "mouse_brain_final.h5ad",
+        ),
+        proseg_sdata=os.path.join(
+            proseg_path,
+            "projected_2d",
+            "{pair}",
+            "xenium_mouse_brain_proseg3_full_projected_2d.zarr",
+        )
+    output:
+        segtraq_sdata=directory(
+            os.path.join(
+                proseg_path,
+                "projected_2d",
+                "{pair}",
+                "xenium_mouse_brain_proseg3_segtraq_projected_2d.zarr",
             )
         )
     conda:
