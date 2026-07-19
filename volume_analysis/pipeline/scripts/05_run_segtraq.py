@@ -37,12 +37,10 @@ print("Supervised complete")
 # volume
 if "with_3d" in sdata_path.parent.name:
     st.run_volume(cell_type_key="transferred_cell_type",
-                        similarity_kwargs={"correct_z_drift": False},
                         vsi_kwargs={"n_workers": 30},
                         heterotypic_overlap_kwargs={"shapes_key_list": [f"cell_boundaries_z{z}" for z in range(4)]})
 else:
     st.run_volume(cell_type_key="transferred_cell_type",
-                        similarity_kwargs={"correct_z_drift": False},
                         vsi_kwargs={"n_workers": 30})
 print("Volume complete.")
 

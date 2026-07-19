@@ -4,6 +4,7 @@ import gzip
 import json
 
 from pathlib import Path
+from spatialdata.models import PointsModel
 from spatialdata.transformations import (
     get_transformation,
     set_transformation,
@@ -65,6 +66,24 @@ nuc_boundaries = sdata_xenium.shapes["nucleus_boundaries"].reset_index()
 nuc_boundaries.columns = ['cell_id', 'geometry']
 sdata.shapes["nucleus_boundaries"] = nuc_boundaries
 
+# map z-coordinates from xenium to proseg - observed_z is a clipped version of the raw z-coordinates
+proseg_tx = sdata.points["transcripts"].compute()
+proseg_tx = proseg_tx.reset_index(drop=True)
+xenium_tx = sdata_xenium.points["transcripts"].compute()
+xenium_tx = xenium_tx.reset_index(drop=True)
+
+proseg_tx["z"] = (proseg_tx["transcript_id"].map(xenium_tx.set_index("transcript_id")["z"]))
+
+transformation = sdata.points["transcripts"].attrs["transform"]
+
+sdata.points["transcripts"] = PointsModel.parse(
+    proseg_tx,
+    coordinates={"x": "x", "y": "y", "z": "z"},
+)
+
+sdata.points["transcripts"].attrs["transform"] = transformation
+
+# cell boundaries
 xenium_transformation = get_transformation(sdata_xenium.shapes["cell_boundaries"])
 set_transformation(sdata.shapes["cell_boundaries"], xenium_transformation)
 
