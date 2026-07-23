@@ -7,5 +7,5 @@ dependencies:
   - pip:
     - spatialdata==0.7.3
     - spatialdata-io
-    - git+https://github.com/LazDaria/SegTraQ  # updated: 2026-06-08
+    - git+https://github.com/LazDaria/SegTraQ  # updated: 2026-07-03
     - leidenalg
