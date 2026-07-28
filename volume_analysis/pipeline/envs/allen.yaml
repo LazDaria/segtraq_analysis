@@ -1,0 +1,12 @@
+name: allen
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.13
+  - pip
+  - git
+
+  - pip:
+      - "abc_atlas_access[notebooks] @ git+https://github.com/AllenInstitute/abc_atlas_access.git"

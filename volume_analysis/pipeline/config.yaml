@@ -1,0 +1,4 @@
+paths:
+    xenium_path: "data/Xenium_Mouse_Brain/"
+    proseg_path: "data/Xenium_Mouse_Brain/proseg_output"
+    reference_path: "data/scRNAseq_Mouse_Brain/"
