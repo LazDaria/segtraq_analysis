@@ -408,6 +408,8 @@ def simulate_baseline(output_dir, seed: int = SEED) -> sd.SpatialData:
         alpha=0,
         drift=0,
         seed=seed,
+        # remove program-level heterogeneity
+        variability_fraction=0.0,
     )
 
     config = SimulationConfig(
@@ -419,6 +421,11 @@ def simulate_baseline(output_dir, seed: int = SEED) -> sd.SpatialData:
         continuity=0.6,
         fuzziness=0.2,
         expression_baseline=1e-8,
+        # remove NB overdispersion, essentially poisson
+        #overdispersion_cv=1e-4,
+        #overdispersion_exponent=0.0,
+        #overdispersion_jitter=0.0,
+
         leakage_by_celltype=[0.0, 0.0],
         seed=seed,
     )
