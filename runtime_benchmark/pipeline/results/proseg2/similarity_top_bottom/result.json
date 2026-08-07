@@ -1,0 +1,15 @@
+{
+  "sample": "proseg2",
+  "metric": "similarity_top_bottom",
+  "accessor": "vl",
+  "function": "similarity_top_bottom",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 12.678914390970021,
+  "n_rows": 17885,
+  "columns": [
+    "cell_id",
+    "similarity_top_bottom"
+  ]
+}

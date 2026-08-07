@@ -1,0 +1,14 @@
+{
+  "sample": "proseg2",
+  "metric": "marker_purity",
+  "accessor": "sp",
+  "function": "marker_purity",
+  "params": {},
+  "status": "failed",
+  "error": "TypeError: _SPFacade.marker_purity() missing 2 required positional arguments: 'cell_type_key' and 'markers'",
+  "function_runtime_s": 0.0031933159998516203,
+  "n_rows": 1,
+  "columns": [
+    "value"
+  ]
+}

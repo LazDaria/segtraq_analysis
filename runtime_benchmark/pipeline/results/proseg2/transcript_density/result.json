@@ -1,0 +1,15 @@
+{
+  "sample": "proseg2",
+  "metric": "transcript_density",
+  "accessor": "bl",
+  "function": "transcript_density",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 0.14133347402093932,
+  "n_rows": 17881,
+  "columns": [
+    "cell_id",
+    "transcript_density"
+  ]
+}

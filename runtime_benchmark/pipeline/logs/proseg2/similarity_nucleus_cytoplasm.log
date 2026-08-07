@@ -1,0 +1,3 @@
+[2026-08-05T13:13:14.806587+00:00] sample=proseg2 metric=similarity_nucleus_cytoplasm accessor=rs function=similarity_nucleus_cytoplasm
+[2026-08-05T13:13:14.807598+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
+[2026-08-05T13:14:02.931432+00:00] status=ok runtime_s=44.5403

@@ -1,0 +1,15 @@
+{
+  "sample": "proseg2",
+  "metric": "transcripts_per_cell",
+  "accessor": "bl",
+  "function": "transcripts_per_cell",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 0.12738946499302983,
+  "n_rows": 16911,
+  "columns": [
+    "cell_id",
+    "transcript_count"
+  ]
+}

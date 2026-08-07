@@ -1,0 +1,15 @@
+{
+  "sample": "proseg2",
+  "metric": "membrane_distance_skewness",
+  "accessor": "ps",
+  "function": "membrane_distance_skewness",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 7.584925924893469,
+  "n_rows": 16724,
+  "columns": [
+    "cell_id",
+    "skew_dist_to_cell_membrane_all_genes"
+  ]
+}

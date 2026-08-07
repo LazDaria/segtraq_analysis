@@ -1,0 +1,30 @@
+[2026-07-23T12:58:28.850454+00:00] sample=proseg3 metric=genes_per_cell accessor=bl function=genes_per_cell
+[2026-07-23T12:58:28.853814+00:00] Reading SpatialData from /g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/proseg_specific_analysis/pipeline/data/Xenium_Pancreas/proseg_output/with_repositioning_with_3d/xenium_pancreas_proseg3.zarr
+[2026-07-23T12:59:25.062393+00:00] FAILED:
+Traceback (most recent call last):
+  File "/g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/runtime_benchmark/pipeline/.snakemake/conda/c355670a7334449ca771b779eba39f75_/lib/python3.12/site-packages/pandas/core/indexes/base.py", line 3812, in get_loc
+    return self._engine.get_loc(casted_key)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pandas/_libs/index.pyx", line 167, in pandas._libs.index.IndexEngine.get_loc
+  File "pandas/_libs/index.pyx", line 196, in pandas._libs.index.IndexEngine.get_loc
+  File "pandas/_libs/hashtable_class_helper.pxi", line 7088, in pandas._libs.hashtable.PyObjectHashTable.get_item
+  File "pandas/_libs/hashtable_class_helper.pxi", line 7096, in pandas._libs.hashtable.PyObjectHashTable.get_item
+KeyError: 'cell_id'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/runtime_benchmark/pipeline/.snakemake/scripts/tmp9d0dj9em.run_metric.py", line 73, in <module>
+    result = func(sdata, **func_params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/runtime_benchmark/pipeline/.snakemake/conda/c355670a7334449ca771b779eba39f75_/lib/python3.12/site-packages/segtraq/bl/baseline.py", line 330, in genes_per_cell
+    df = df[~_is_background(df[points_cell_id_key], points_background_id)]
+                            ~~^^^^^^^^^^^^^^^^^^^^
+  File "/g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/runtime_benchmark/pipeline/.snakemake/conda/c355670a7334449ca771b779eba39f75_/lib/python3.12/site-packages/pandas/core/frame.py", line 4113, in __getitem__
+    indexer = self.columns.get_loc(key)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/runtime_benchmark/pipeline/.snakemake/conda/c355670a7334449ca771b779eba39f75_/lib/python3.12/site-packages/pandas/core/indexes/base.py", line 3819, in get_loc
+    raise KeyError(key) from err
+KeyError: 'cell_id'
+
+[2026-07-23T12:59:25.065538+00:00] status=failed runtime_s=2.4060

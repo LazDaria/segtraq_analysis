@@ -1,0 +1,16 @@
+{
+  "sample": "proseg2",
+  "metric": "perc_unassigned_transcripts_per_gene",
+  "accessor": "bl",
+  "function": "perc_unassigned_transcripts_per_gene",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 0.4267883358988911,
+  "n_rows": 5095,
+  "columns": [
+    "total",
+    "unassigned",
+    "perc_unassigned"
+  ]
+}

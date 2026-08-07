@@ -1,0 +1,14 @@
+{
+  "sample": "proseg2",
+  "metric": "silhouette_score",
+  "accessor": "cs",
+  "function": "silhouette_score",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 48.89286350389011,
+  "n_rows": 1,
+  "columns": [
+    "value"
+  ]
+}

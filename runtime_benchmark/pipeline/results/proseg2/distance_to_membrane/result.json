@@ -1,0 +1,15 @@
+{
+  "sample": "proseg2",
+  "metric": "distance_to_membrane",
+  "accessor": "ps",
+  "function": "distance_to_membrane",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 6.7231686289887875,
+  "n_rows": 16911,
+  "columns": [
+    "cell_id",
+    "distance_to_cell_membrane_norm_all_genes"
+  ]
+}
