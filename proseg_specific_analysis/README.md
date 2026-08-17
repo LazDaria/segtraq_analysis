@@ -10,6 +10,9 @@ Downloaded Xenium pancreas data from: https://www.10xgenomics.com/datasets/ffpe-
 scRNAseq reference:
 https://figshare.com/articles/dataset/Pancreatic_cancer_histopathology_spatial_transcriptomics_data_from_Zhou_et_al_/28514015?utm_source=chatgpt.com&file=52697672
 
+scRNAseq reference 2:
+https://datasets.cellxgene.cziscience.com/30747cff-bc75-41f1-8d64-e6144075ff5a.h5ad
+
 ## Pipeline
 In order to apply SegTraQ, we first needed to download the data. Unfortunately, downloading from datadryad using curl was impossible. We hence manually downloaded the data from https://datadryad.org/dataset/doi:10.5061/dryad.jm63xsjb2 and put them into a folder called `MERFISH`.
 

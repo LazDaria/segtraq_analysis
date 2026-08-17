@@ -1,0 +1,3 @@
+[2026-08-05T13:13:14.569285+00:00] sample=proseg2 metric=adjusted_rand_index accessor=cs function=adjusted_rand_index
+[2026-08-05T13:13:14.571610+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
+[2026-08-05T13:14:08.253249+00:00] status=ok runtime_s=49.3545

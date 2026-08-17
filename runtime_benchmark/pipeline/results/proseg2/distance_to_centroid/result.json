@@ -1,0 +1,15 @@
+{
+  "sample": "proseg2",
+  "metric": "distance_to_centroid",
+  "accessor": "ps",
+  "function": "distance_to_centroid",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 0.5808445109287277,
+  "n_rows": 16911,
+  "columns": [
+    "cell_id",
+    "distance_to_cell_centroid_norm_all_genes"
+  ]
+}

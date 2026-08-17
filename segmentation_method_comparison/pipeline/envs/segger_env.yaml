@@ -61,4 +61,4 @@ dependencies:
     - numpy==1.26.4  # force correct version after conda
 
     # segger
-    - git+https://github.com/dpeerlab/segger.git
+    - git+https://github.com/dpeerlab/segger.git  # updated: 2026-08-12

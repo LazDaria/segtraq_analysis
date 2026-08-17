@@ -1,0 +1,14 @@
+{
+  "sample": "proseg2",
+  "metric": "num_genes",
+  "accessor": "bl",
+  "function": "num_genes",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 0.212089235894382,
+  "n_rows": 1,
+  "columns": [
+    "value"
+  ]
+}

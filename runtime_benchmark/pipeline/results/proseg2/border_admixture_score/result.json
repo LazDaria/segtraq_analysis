@@ -1,0 +1,19 @@
+{
+  "sample": "proseg2",
+  "metric": "border_admixture_score",
+  "accessor": "rs",
+  "function": "border_admixture_score",
+  "params": {
+    "n_jobs": 1
+  },
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 38.55063425004482,
+  "n_rows": 17546,
+  "columns": [
+    "cell_id",
+    "border_admixture_score",
+    "border_admixture_score_ci_low",
+    "border_admixture_score_ci_high"
+  ]
+}

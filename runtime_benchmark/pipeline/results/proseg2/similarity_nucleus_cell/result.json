@@ -1,0 +1,18 @@
+{
+  "sample": "proseg2",
+  "metric": "similarity_nucleus_cell",
+  "accessor": "rs",
+  "function": "similarity_nucleus_cell",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 27.19155083107762,
+  "n_rows": 17881,
+  "columns": [
+    "cell_id",
+    "nucleus_id",
+    "iou",
+    "nucleus_fraction",
+    "similarity_nucleus_cell"
+  ]
+}

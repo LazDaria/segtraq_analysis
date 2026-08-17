@@ -1,0 +1,71 @@
+configfile: "config/config.yaml"
+
+SAMPLES = list(config["samples"].keys())
+METRICS = list(config["metrics"].keys())
+
+rule all:
+    input:
+        "results/summary.csv",
+        "results/plots/runtime_vs_memory.png"
+
+
+# ---------------------------------------------------------------------------
+# One rule, dispatched over every (sample, metric) combination via wildcards.
+# The actual "which function to call" decision is data (config.yaml), not
+# code, so you never need a new rule or a new script when you add a metric
+# or a sample -- just add a line to the config.
+# ---------------------------------------------------------------------------
+def metric_input(wc):
+    metric_cfg = config["metrics"][wc.metric]
+    inputs = {
+        "sdata": config["samples"][wc.sample],
+    }
+    if metric_cfg.get("needs_h5ad"):
+        inputs["h5ad"] = config["samples_h5ad"][wc.sample]
+    return inputs
+
+
+rule run_metric:
+    input:
+        unpack(metric_input)
+    output:
+        result="results/{sample}/{metric}/result.json",
+        table="results/{sample}/{metric}/result.parquet",
+    params:
+        metric_cfg=lambda wc: config["metrics"][wc.metric],
+    benchmark:
+        "benchmarks/{sample}/{metric}.tsv"
+    log:
+        "logs/{sample}/{metric}.log",
+    conda:
+        "envs/segtraq.yaml"
+    script:
+        "scripts/run_metric.py"
+
+
+# ---------------------------------------------------------------------------
+# Collect every per-(sample, metric) JSON + its benchmark stats into one
+# tidy summary table for plotting / downstream analysis.
+# ---------------------------------------------------------------------------
+rule aggregate:
+    input:
+        results=expand(
+            "results/{sample}/{metric}/result.json", sample=SAMPLES, metric=METRICS
+        ),
+        benchmarks=expand(
+            "benchmarks/{sample}/{metric}.tsv", sample=SAMPLES, metric=METRICS
+        ),
+    output:
+        "results/summary.csv",
+    script:
+        "scripts/aggregate_results.py"
+
+rule plot_benchmarks:
+    input:
+        "results/summary.csv"
+    output:
+        scatter="results/plots/runtime_vs_memory.png",
+    conda:
+        "envs/segtraq.yaml"
+    script:
+        "scripts/plot_benchmarks.py"

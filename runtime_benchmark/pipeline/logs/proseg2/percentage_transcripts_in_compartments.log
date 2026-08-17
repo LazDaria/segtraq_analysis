@@ -1,0 +1,3 @@
+[2026-08-05T13:13:13.342569+00:00] sample=proseg2 metric=percentage_transcripts_in_compartments accessor=ps function=percentage_transcripts_in_compartments
+[2026-08-05T13:13:13.343370+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
+[2026-08-05T13:13:43.882142+00:00] status=ok runtime_s=27.7754

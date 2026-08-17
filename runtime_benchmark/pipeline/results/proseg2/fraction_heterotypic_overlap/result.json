@@ -1,0 +1,23 @@
+{
+  "sample": "proseg2",
+  "metric": "fraction_heterotypic_overlap",
+  "accessor": "vl",
+  "function": "fraction_heterotypic_overlap",
+  "params": {
+    "shapes_key_list": [
+      "cell_boundaries_z0",
+      "cell_boundaries_z1",
+      "cell_boundaries_z2",
+      "cell_boundaries_z3"
+    ]
+  },
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 31.646876938058995,
+  "n_rows": 17885,
+  "columns": [
+    "cell_id",
+    "heterotypic_overlap_area",
+    "heterotypic_overlap_fraction"
+  ]
+}

@@ -27,9 +27,11 @@ set-resources:
         mem_mb: 64000
         slurm_partition: bigmem
     run_bidcell:
-        mem_mb: 512000
-        slurm_partition: bigmem
-        runtime: 2880
+        mem_mb: 128000
+        slurm_partition: gpu-el8
+        slurm_extra: "'--gres=gpu:A100:1'"
+        # 7 days maximum
+        runtime: 10080
     convert_segger_to_spatialdata:
         mem_mb: 64000
         slurm_partition: bigmem

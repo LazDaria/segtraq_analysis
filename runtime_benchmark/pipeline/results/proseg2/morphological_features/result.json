@@ -1,0 +1,23 @@
+{
+  "sample": "proseg2",
+  "metric": "morphological_features",
+  "accessor": "bl",
+  "function": "morphological_features",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 2.9062711189035326,
+  "n_rows": 17881,
+  "columns": [
+    "cell_id",
+    "num_polygons",
+    "cell_area",
+    "perimeter",
+    "circularity",
+    "solidity",
+    "convexity",
+    "elongation",
+    "eccentricity",
+    "compactness"
+  ]
+}

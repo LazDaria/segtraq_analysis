@@ -1,0 +1,15 @@
+{
+  "sample": "proseg2",
+  "metric": "similarity_border_neighborhood",
+  "accessor": "rs",
+  "function": "similarity_border_neighborhood",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 35.94197266502306,
+  "n_rows": 17885,
+  "columns": [
+    "cell_id",
+    "similarity_border_neighborhood"
+  ]
+}

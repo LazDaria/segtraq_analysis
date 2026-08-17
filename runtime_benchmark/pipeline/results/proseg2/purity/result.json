@@ -1,0 +1,14 @@
+{
+  "sample": "proseg2",
+  "metric": "purity",
+  "accessor": "cs",
+  "function": "purity",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 49.546426640008576,
+  "n_rows": 1,
+  "columns": [
+    "value"
+  ]
+}

@@ -1,0 +1,3 @@
+[2026-07-23T12:58:28.851106+00:00] sample=proseg3 metric=num_transcripts accessor=bl function=num_transcripts
+[2026-07-23T12:58:28.854087+00:00] Reading SpatialData from /g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/proseg_specific_analysis/pipeline/data/Xenium_Pancreas/proseg_output/with_repositioning_with_3d/xenium_pancreas_proseg3.zarr
+[2026-07-23T12:59:25.077226+00:00] status=ok runtime_s=2.4176

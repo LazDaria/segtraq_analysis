@@ -1,0 +1,3 @@
+[2026-07-23T13:04:48.263004+00:00] sample=xenium metric=num_genes accessor=bl function=num_genes
+[2026-07-23T13:04:48.276718+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/xenium.zarr
+[2026-07-23T13:05:23.402359+00:00] status=ok runtime_s=2.4698
