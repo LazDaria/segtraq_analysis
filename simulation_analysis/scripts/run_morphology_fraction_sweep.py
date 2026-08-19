@@ -677,7 +677,7 @@ def run_segtraq(
     st.run_baseline()
     st.run_clustering_stability(purity_kwargs={"resolution": 0.2}, ari_kwargs={"resolution": 0.2},
                                 connectedness_kwargs={"resolution": 0.2}, silhouette_kwargs={"resolution": 0.2})
-    st.run_region_similarity(border_admixture_score_kwargs={"n_boot": 1000})
+    st.run_region_similarity()
 
     st.run_supervised(
         cell_type_key=CELLTYPE_KEY,
