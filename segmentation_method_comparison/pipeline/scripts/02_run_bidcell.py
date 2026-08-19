@@ -30,8 +30,14 @@ if scratch_dir:
     config_path = patched_config_path
 
 model = BIDCellModel(config_path)
-try:
-    model.run_pipeline()
-except Exception as e:
-    traceback.print_exc()
-    sys.exit(1)
+
+print("preprocessing===========")
+model.segment_nuclei()
+model.generate_expression_maps()
+model.generate_patches()
+model.make_cell_gene_mat(is_cell=False)
+model.preannotate()
+print("train==================")
+model.train()
+print("prediction================")
+model.predict()

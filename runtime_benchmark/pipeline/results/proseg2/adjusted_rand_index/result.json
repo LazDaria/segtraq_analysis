@@ -1,0 +1,14 @@
+{
+  "sample": "proseg2",
+  "metric": "adjusted_rand_index",
+  "accessor": "cs",
+  "function": "adjusted_rand_index",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 49.35451685707085,
+  "n_rows": 1,
+  "columns": [
+    "value"
+  ]
+}

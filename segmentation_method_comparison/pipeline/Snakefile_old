@@ -53,7 +53,7 @@ rule run_segger:
         zarr = segger_path + "/segger_anndata.h5ad"
     params:
         input_dir = xenium_path,
-        output_dir = segger_path
+        output_dir = segger_path,
     conda: "envs/segger_env.yaml"
     shell:
         """
@@ -65,8 +65,9 @@ rule run_segger:
         segger segment \
             -i {params.input_dir} \
             -o {params.output_dir}
+        segger export boundaries -s {params.output_dir}/segger_segmentation.parquet -i {params.input_dir} -o {params.output_dir} --method delaunay
         """
-        
+
 rule prepare_dapi_for_bidcell:
     input:
         transcripts = os.path.join(xenium_path, "transcripts.parquet")
@@ -119,32 +120,30 @@ rule prepare_rnaseq_for_bidcell:
 #        """
 #        export PYTHONNOUSERSITE=1
 #        unset PYTHONPATH
-#
+
 #        # Set up scratch working directory
 #        mkdir -p {params.scratch_dir}
-#
+
 #        # Copy inputs to scratch
 #        cp {input.dapi_tif} {params.scratch_dir}/
 #        cp {input.transcripts_csv} {params.scratch_dir}/
 #        cp -r $(dirname {input.mean_expression}) {params.scratch_dir}/sc_reference_5k
-#
+
 #        # Generate a scratch-adjusted config and run
 #        python scripts/02_run_bidcell.py {input.bidcell_config} {params.scratch_dir}
-#
+
 #        # Copy only the final output back
 #        cp {params.scratch_dir}/expr_mat.csv {output.output_path}
-#
+
 #        # Clean up scratch
 #        rm -rf {params.scratch_dir}
 #        """
 
 # === CONVERT TO SPATIALDATA ===
-# SEGGER IS CURRENTLY MISSING TRANSCRIPT COORDINATES WITH NO WAY TO MAP THEM BACK
-# SKIPPING THIS FOR NOW
 rule convert_segger_to_spatialdata:
     input:
         anndata = segger_path + "/segger_anndata.h5ad",
-        segger_parquet = xenium_path + "segger_output/segger_segmentation.parquet"
+        segger_dir = xenium_path + "segger_output/"
     output:
         zarr = directory(xenium_path + "segger_output/segger.zarr")
     params:

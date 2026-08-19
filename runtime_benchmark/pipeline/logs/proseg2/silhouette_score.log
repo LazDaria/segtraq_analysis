@@ -1,0 +1,3 @@
+[2026-08-05T13:13:14.554095+00:00] sample=proseg2 metric=silhouette_score accessor=cs function=silhouette_score
+[2026-08-05T13:13:14.554890+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
+[2026-08-05T13:14:07.334190+00:00] status=ok runtime_s=48.8929

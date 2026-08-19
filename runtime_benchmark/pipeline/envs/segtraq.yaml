@@ -1,0 +1,12 @@
+name: segtraq_env
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - pip
+  - pandas
+  - pyarrow
+  - numpy
+  - pip:
+      - /g/huber/users/meyerben/notebooks/spatial_transcriptomics/SegTraQ  # last updated: 05-08-2026

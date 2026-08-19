@@ -22,7 +22,7 @@ adata_ref = ad.read_h5ad(snakemake.input.adata)
 
 st.run_baseline()
 st.run_clustering_stability(purity_kwargs={"resolution": 0.2}, ari_kwargs={"resolution": 0.2}, connectedness_kwargs={"resolution": [0.2, 0.4, 0.6]}, silhouette_kwargs={"resolution": [0.2, 0.4, 0.6]})
-st.run_region_similarity()
+st.run_region_similarity(border_admixture_score_kwargs={'n_boot': 1})
 st.run_point_statistics()
 st.run_supervised(
     adata_ref=adata_ref,

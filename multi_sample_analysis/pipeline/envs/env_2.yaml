@@ -10,4 +10,4 @@ dependencies:
     - spatialdata==0.7.3  # used to be 0.7.2
     - scanpy==1.12.0
     - leidenalg
-    - git+https://github.com/LazDaria/SegTraQ  # last updated: 11-06-2026
+    - git+https://github.com/LazDaria/SegTraQ  # last updated: 03-07-2026

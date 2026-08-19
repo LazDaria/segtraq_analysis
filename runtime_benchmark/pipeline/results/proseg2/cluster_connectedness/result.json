@@ -1,0 +1,14 @@
+{
+  "sample": "proseg2",
+  "metric": "cluster_connectedness",
+  "accessor": "cs",
+  "function": "cluster_connectedness",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 45.68811625591479,
+  "n_rows": 1,
+  "columns": [
+    "value"
+  ]
+}

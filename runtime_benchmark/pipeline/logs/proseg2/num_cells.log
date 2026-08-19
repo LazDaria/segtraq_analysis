@@ -1,0 +1,3 @@
+[2026-08-05T13:13:14.437295+00:00] sample=proseg2 metric=num_cells accessor=bl function=num_cells
+[2026-08-05T13:13:14.438346+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
+[2026-08-05T13:13:18.244683+00:00] status=ok runtime_s=0.0685

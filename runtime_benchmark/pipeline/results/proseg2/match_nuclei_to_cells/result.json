@@ -1,0 +1,17 @@
+{
+  "sample": "proseg2",
+  "metric": "match_nuclei_to_cells",
+  "accessor": "rs",
+  "function": "match_nuclei_to_cells",
+  "params": {},
+  "status": "ok",
+  "error": null,
+  "function_runtime_s": 25.089755604043603,
+  "n_rows": 17881,
+  "columns": [
+    "cell_id",
+    "nucleus_id",
+    "iou",
+    "nucleus_fraction"
+  ]
+}

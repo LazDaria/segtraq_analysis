@@ -1,0 +1,14 @@
+{
+  "sample": "proseg2",
+  "metric": "mutually_exclusive_coexpression_rate",
+  "accessor": "sp",
+  "function": "mutually_exclusive_coexpression_rate",
+  "params": {},
+  "status": "failed",
+  "error": "TypeError: _SPFacade.mutually_exclusive_coexpression_rate() missing 1 required positional argument: 'markers'",
+  "function_runtime_s": 0.00226071200017941,
+  "n_rows": 1,
+  "columns": [
+    "value"
+  ]
+}

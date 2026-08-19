@@ -1,0 +1,206 @@
+# --------------------------------------------------------------------------
+# Samples: name -> path to a SpatialData zarr store (segmentation result you
+# want to QC/benchmark). Add one entry per segmentation method / dataset you
+# want run through the pipeline.
+# --------------------------------------------------------------------------
+samples:
+  proseg2: "/g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr"
+samples_h5ad: 
+  proseg2: "/g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/BC_scRNAseq_Janesick.h5ad"
+  
+# --------------------------------------------------------------------------
+# Metrics: name -> which SegTraQ accessor + function to call, plus kwargs.
+# `accessor` must be one of: bl, cs, rs, sp, ps, vl
+# `function` must be a function name inside that accessor's module
+# `params` are passed straight through as **kwargs to the function
+#
+# This list is the whole "registry" — add a metric here and it is
+# automatically expanded over every sample, no new rule or script needed.
+# --------------------------------------------------------------------------
+metrics:
+  # ===== BL =====
+  num_cells:
+    accessor: bl
+    function: num_cells
+    params: {}
+    needs_h5ad: false
+ 
+  num_genes:
+    accessor: bl
+    function: num_genes
+    params: {}
+    needs_h5ad: false
+ 
+  num_transcripts:
+    accessor: bl
+    function: num_transcripts
+    params: {}
+    needs_h5ad: false
+ 
+  perc_unassigned_transcripts:
+    accessor: bl
+    function: perc_unassigned_transcripts
+    params: {}
+    needs_h5ad: false
+ 
+  genes_per_cell:
+    accessor: bl
+    function: genes_per_cell
+    params: {}
+    needs_h5ad: false
+ 
+  transcript_density:
+    accessor: bl
+    function: transcript_density
+    params: {}
+    needs_h5ad: false
+ 
+  morphological_features:
+    accessor: bl
+    function: morphological_features
+    params: {}
+    needs_h5ad: false
+ 
+  mean_transcripts_per_gene_per_cell:
+    accessor: bl
+    function: mean_transcripts_per_gene_per_cell
+    params: {}
+    needs_h5ad: false
+ 
+  perc_unassigned_transcripts_per_gene:
+    accessor: bl
+    function: perc_unassigned_transcripts_per_gene
+    params: {}
+    needs_h5ad: false
+    
+  transcripts_per_cell:
+    accessor: bl
+    function: transcripts_per_cell
+    params: {}
+    needs_h5ad: false
+    
+  # === CS ===
+  adjusted_rand_index:
+    accessor: cs
+    function: adjusted_rand_index
+    params: {}
+    needs_h5ad: false
+    
+  cluster_connectedness:
+    accessor: cs
+    function: cluster_connectedness
+    params: {}
+    needs_h5ad: false
+    
+  purity:
+    accessor: cs
+    function: purity
+    params: {}
+    needs_h5ad: false
+    
+  silhouette_score:
+    accessor: cs
+    function: silhouette_score
+    params: {}
+    needs_h5ad: false
+
+  # === RS ===
+  border_admixture_score:
+    accessor: rs
+    function: border_admixture_score
+    params: {"n_jobs": 1}
+    needs_h5ad: false
+
+  match_nuclei_to_cells:
+    accessor: rs
+    function: match_nuclei_to_cells
+    params: {}
+    needs_h5ad: false
+    
+  similarity_border_neighborhood:
+    accessor: rs
+    function: similarity_border_neighborhood
+    params: {}
+    needs_h5ad: false
+    
+  similarity_center_border:
+    accessor: rs
+    function: similarity_center_border
+    params: {}
+    needs_h5ad: false
+    
+  similarity_nucleus_cell:
+    accessor: rs
+    function: similarity_nucleus_cell
+    params: {}
+    needs_h5ad: false
+    
+  similarity_nucleus_cytoplasm:
+    accessor: rs
+    function: similarity_nucleus_cytoplasm
+    params: {}
+    needs_h5ad: false
+    
+  # === PS ===
+  distance_to_centroid:
+    accessor: ps
+    function: distance_to_centroid
+    params: {}
+    needs_h5ad: false
+    
+  distance_to_membrane:
+    accessor: ps
+    function: distance_to_membrane
+    params: {}
+    needs_h5ad: false
+    
+  membrane_distance_skewness:
+    accessor: ps
+    function: membrane_distance_skewness
+    params: {}
+    needs_h5ad: false
+    
+  percentage_transcripts_in_compartments:
+    accessor: ps
+    function: percentage_transcripts_in_compartments
+    params: {}
+    needs_h5ad: false
+    
+  # === VL ===
+  fraction_heterotypic_overlap:
+    accessor: vl
+    function: fraction_heterotypic_overlap
+    params: {"shapes_key_list": ["cell_boundaries_z0", "cell_boundaries_z1", "cell_boundaries_z2", "cell_boundaries_z3"]}
+    needs_h5ad: true
+    
+  similarity_top_bottom:
+    accessor: vl
+    function: similarity_top_bottom
+    params: {}
+    needs_h5ad: false
+    
+  # excluding this because ovrlpy is very slow, but there's not really anything we can do about it
+  # vertical_signal_integrity_per_cell:
+  #   accessor: vl
+  #   function: vertical_signal_integrity_per_cell
+  #   params: {}
+  #   needs_h5ad: false
+
+  # === SP ===
+  marker_purity:
+    accessor: sp
+    function: marker_purity
+    params: {}
+    needs_h5ad: true
+    
+  mutually_exclusive_coexpression_rate:
+    accessor: sp
+    function: mutually_exclusive_coexpression_rate
+    params: {}
+    needs_h5ad: true
+    
+  neighbor_contamination:
+    accessor: sp
+    function: neighbor_contamination
+    params: {}
+    needs_h5ad: true
