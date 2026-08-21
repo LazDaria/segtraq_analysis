@@ -1,0 +1,20 @@
+__use_yte__: true
+
+executor: slurm
+jobs: 16
+latency-wait: 60
+
+use-conda: true
+
+default-resources:
+    slurm_account: huber
+    slurm_partition: htc-el8
+    runtime: 1440
+
+set-resources:
+    run_bidcell:
+        slurm_partition: gpu-training
+        slurm_gres: gpu:1
+        cpus_per_task: 32
+        mem_mb: 128000
+        runtime: 15000

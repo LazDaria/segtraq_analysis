@@ -1,0 +1,62 @@
+import os
+from pathlib import Path
+
+os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
+os.environ.setdefault("NUMBA_CACHE_DIR", os.environ.get("TMPDIR", "/tmp") + "/numba-cache")
+os.environ.setdefault("MPLCONFIGDIR", os.environ.get("TMPDIR", "/tmp") + "/matplotlib-cache")
+os.environ["MPLBACKEND"] = "Agg"
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+
+import numpy as np
+from ruamel.yaml import YAML
+
+# Compatibility retained from the supplied working script.
+if not hasattr(np, "sctypes"):
+    def _numpy_types(*names):
+        return [getattr(np, name) for name in names if hasattr(np, name)]
+    np.sctypes = {
+        "int": _numpy_types("int8", "int16", "int32", "int64"),
+        "uint": _numpy_types("uint8", "uint16", "uint32", "uint64"),
+        "float": _numpy_types("float16", "float32", "float64", "float128"),
+        "complex": _numpy_types("complex64", "complex128", "complex256"),
+        "others": _numpy_types("bool_", "bytes_", "str_", "object_"),
+    }
+if not hasattr(np, "VisibleDeprecationWarning") and hasattr(np, "exceptions"):
+    np.VisibleDeprecationWarning = np.exceptions.VisibleDeprecationWarning
+
+from bidcell import BIDCellModel
+
+
+yaml = YAML()
+with open(snakemake.input.template) as handle:
+    cfg = yaml.load(handle)
+
+cfg["cpus"] = int(snakemake.threads)
+cfg["files"]["data_dir"] = str(Path(snakemake.params.data_dir).resolve())
+cfg["files"]["fp_dapi"] = str(Path(snakemake.input.dapi).resolve())
+cfg["files"]["fp_transcripts"] = str(Path(snakemake.input.transcripts).resolve())
+cfg["files"]["fp_ref"] = str(Path(snakemake.input.reference).resolve())
+cfg["files"]["fp_pos_markers"] = str(Path(snakemake.input.positive_markers).resolve())
+cfg["files"]["fp_neg_markers"] = str(Path(snakemake.input.negative_markers).resolve())
+
+cfg["training_params"]["total_epochs"] = int(snakemake.params.total_epochs)
+cfg["training_params"]["total_steps"] = int(snakemake.params.total_steps)
+cfg["testing_params"]["test_epoch"] = int(snakemake.params.test_epoch)
+cfg["testing_params"]["test_step"] = int(snakemake.params.test_step)
+
+Path(snakemake.params.data_dir).mkdir(parents=True, exist_ok=True)
+Path(snakemake.output.runtime_config).parent.mkdir(parents=True, exist_ok=True)
+with open(snakemake.output.runtime_config, "w") as handle:
+    yaml.dump(cfg, handle)
+
+model = BIDCellModel(snakemake.output.runtime_config)
+print("preprocessing===========")
+model.segment_nuclei()
+model.generate_expression_maps()
+model.generate_patches()
+model.make_cell_gene_mat(is_cell=False)
+model.preannotate()
+print("train===================")
+model.train()
+print("prediction==============")
+model.predict()

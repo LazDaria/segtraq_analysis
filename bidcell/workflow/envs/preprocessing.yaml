@@ -1,0 +1,11 @@
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy<2
+  - pandas
+  - pyarrow
+  - tifffile
+  - imagecodecs
+  - tqdm
+  - ruamel.yaml
