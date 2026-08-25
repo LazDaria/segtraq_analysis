@@ -145,56 +145,6 @@ rule run_segtraq:
     script:
         "scripts/05_run_segtraq.py"
 
-rule reassign_3d_rescued_to_2d:
-    input:
-        sdata_2d=lambda wc: os.path.join(
-            proseg_path,
-            REASSIGN_PAIRS[wc.pair]["mode_2d"],
-            "xenium_mouse_brain_proseg3_full.zarr",
-        ),
-        sdata_3d=lambda wc: os.path.join(
-            proseg_path,
-            REASSIGN_PAIRS[wc.pair]["mode_3d"],
-            "xenium_mouse_brain_proseg3_full.zarr",
-        ),
-    output:
-        sdata_reassigned=directory(
-            os.path.join(
-                proseg_path,
-                "reassigned_3d_rescued_to_2d",
-                "{pair}",
-                "xenium_mouse_brain_proseg3_full_rescued.zarr",
-            )
-        )
-    conda:
-        "envs/spatialdata.yaml"
-    script:
-        "scripts/06_rescue_transcripts_2D.py"
-
-
-rule run_segtraq_rescued:
-    input:
-        h5ad_file=reference_path + "mouse_brain_final.h5ad",
-        proseg_sdata=os.path.join(
-            proseg_path,
-            "reassigned_3d_rescued_to_2d",
-            "{pair}",
-            "xenium_mouse_brain_proseg3_full_rescued.zarr",
-        ),
-    output:
-        segtraq_sdata=directory(
-            os.path.join(
-                proseg_path,
-                "reassigned_3d_rescued_to_2d",
-                "{pair}",
-                "xenium_mouse_brain_proseg3_segtraq_rescued.zarr",
-            )
-        )
-    conda:
-        "envs/segtraq_sd.yaml"
-    script:
-        "scripts/05_run_segtraq.py"
-
 
 rule project_transcripts_2d:
     input:
@@ -215,7 +165,7 @@ rule project_transcripts_2d:
     conda:
         "envs/spatialdata.yaml"
     script:
-        "scripts/07_project_transcripts_2D.py"
+        "scripts/06_project_transcripts_2D.py"
 
 
 rule run_segtraq_projected:
@@ -264,7 +214,7 @@ rule project_transcripts_2d_all:
     conda:
         "envs/spatialdata.yaml"
     script:
-        "scripts/08_project_transcripts_2D_all.py"
+        "scripts/07_project_transcripts_2D_all.py"
 
 
 rule run_segtraq_projected_all:
