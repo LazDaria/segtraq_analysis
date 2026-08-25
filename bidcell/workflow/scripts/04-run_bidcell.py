@@ -8,6 +8,14 @@ os.environ["MPLBACKEND"] = "Agg"
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 import numpy as np
+import sys
+
+print("Python executable:", sys.executable)
+print("PATH:", os.environ.get("PATH"))
+
+import ruamel.yaml
+print("ruamel location:", ruamel.yaml.__file__)
+
 from ruamel.yaml import YAML
 
 # Compatibility retained from the supplied working script.

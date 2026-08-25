@@ -10,11 +10,16 @@ default-resources:
     slurm_account: huber
     slurm_partition: htc-el8
     runtime: 1440
+    mem_mb: 16000
 
 set-resources:
+    parquet_to_csv:
+        mem_mb: 32000
+    maximum_projection:
+        mem_mb: 256000
     run_bidcell:
         slurm_partition: gpu-training
         slurm_gres: gpu:1
         cpus_per_task: 32
-        mem_mb: 128000
+        mem_mb: 512000
         runtime: 15000

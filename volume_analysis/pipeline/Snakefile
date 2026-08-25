@@ -51,7 +51,7 @@ rule all:
                 proseg_path,
                 "projected_2d",
                 "{pair}",
-                "xenium_mouse_brain_proseg3_segtraq_projected_2d.zarr",
+                "xenium_mouse_brain_proseg3_segtraq_projected_2d_all.zarr",
             ),
             pair=PROJECT_2D_MODES.keys(),
         ),
@@ -237,6 +237,55 @@ rule run_segtraq_projected:
                 "projected_2d",
                 "{pair}",
                 "xenium_mouse_brain_proseg3_segtraq_projected_2d.zarr",
+            )
+        )
+    conda:
+        "envs/segtraq_sd.yaml"
+    script:
+        "scripts/05_run_segtraq.py"
+
+
+rule project_transcripts_2d_all:
+    input:
+        sdata_3d=lambda wc: os.path.join(
+            proseg_path,
+            PROJECT_2D_MODES[wc.pair],
+            "xenium_mouse_brain_proseg3_full.zarr",
+        )
+    output:
+        sdata_projected_2d=directory(
+            os.path.join(
+                proseg_path,
+                "projected_2d",
+                "{pair}",
+                "xenium_mouse_brain_proseg3_full_projected_2d_all.zarr",
+            )
+        )
+    conda:
+        "envs/spatialdata.yaml"
+    script:
+        "scripts/08_project_transcripts_2D_all.py"
+
+
+rule run_segtraq_projected_all:
+    input:
+        h5ad_file=os.path.join(
+            reference_path,
+            "mouse_brain_final.h5ad",
+        ),
+        proseg_sdata=os.path.join(
+            proseg_path,
+            "projected_2d",
+            "{pair}",
+            "xenium_mouse_brain_proseg3_full_projected_2d_all.zarr",
+        )
+    output:
+        segtraq_sdata=directory(
+            os.path.join(
+                proseg_path,
+                "projected_2d",
+                "{pair}",
+                "xenium_mouse_brain_proseg3_segtraq_projected_2d_all.zarr",
             )
         )
     conda:
