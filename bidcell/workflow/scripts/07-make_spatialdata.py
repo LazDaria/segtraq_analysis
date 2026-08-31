@@ -327,6 +327,10 @@ set_transformation(
     xenium_transformation,
 )
 
+# transform centroids to be aligned with transcripts and shapes
+sdata_bidcell.tables["table"].obs["x"] = sdata_bidcell.tables["table"].obs["x"]/0.2125
+sdata_bidcell.tables["table"].obs["y"] = sdata_bidcell.tables["table"].obs["y"]/0.2125
+
 # ------------------------------------------------------------------
 # Save
 # ------------------------------------------------------------------
