@@ -11,7 +11,7 @@ from STpuppeteer.simulation import (
     MorphologySpec,
     SimulationConfig,
     SpotlessSimulator,
-    make_celltype_specs,
+    CellTypeSpec,
     make_gene_programs,
 )
 import segtraq
@@ -24,7 +24,9 @@ import segtraq
 SEED = 42
 N_CELLS = 500
 
-DRIFT_VALUES = np.arange(0.0, 0.81, 0.2)
+MIXING_VALUES = np.arange(0.0, 1.01, 0.1)
+ACTIVATION_SD = 0.10
+MIXING_STRENGTHS = (0.35, 0.50, 0.65, 0.80)
 
 CELLS_KEY = "cells"
 NUCLEI_KEY = "nuclei"
@@ -168,25 +170,175 @@ def analyze_and_write(
     st.sdata.write(output_dir / f"{name}.zarr", overwrite=True)
     return st.sdata
 
-def create_simulation(
-    drift: float,
-    output_dir: Path,
+def _balanced_original_celltypes(
+    n_cells: int,
+    seed: int,
+) -> np.ndarray:
+    """Return balanced original cell-type labels in reproducible random order."""
+    n_celltypes = len(CELL_TYPES)
+    counts = np.full(n_celltypes, n_cells // n_celltypes, dtype=int)
+    counts[: n_cells % n_celltypes] += 1
+
+    labels = np.concatenate(
+        [
+            np.repeat(celltype, count)
+            for celltype, count in zip(CELL_TYPES, counts)
+        ]
+    )
+
+    rng = np.random.default_rng(seed)
+    rng.shuffle(labels)
+    return labels
+
+
+def make_cell_expression_states(
+    mixing: float,
+    n_cells: int = N_CELLS,
     seed: int = SEED,
-) -> tuple[sd.SpatialData, pd.DataFrame]:
-    """Simulate one dataset with a specified cell-type mixing drift."""
-    programs, gene_names = make_gene_programs(
-        n_programs=len(CELL_TYPES),
-        n_genes_per_program=50,
-        n_hk_genes=50,
-        # overlap uses the STPuppeteer default
+    activation_sd: float = ACTIVATION_SD,
+    mixing_strengths: tuple[float, ...] = MIXING_STRENGTHS,
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    dict[str, CellTypeSpec],
+    dict[str, str],
+    dict[str, MorphologySpec],
+]:
+    """Create cell-specific intermediate expression states.
+
+    ``mixing`` is the fraction of cells whose expression profile is moved
+    between its original cell-type program and the program of another cell
+    type. The affected cells, their target cell type, and their interpolation
+    strength are fixed by ``seed`` across the complete sweep. Therefore
+    increasing ``mixing`` adds progressively more ambiguous cells rather than
+    moving all cell-type centroids together.
+
+    Temporary expression-state labels are used only internally by
+    STPuppeteer. They are mapped back to the original biological cell type
+    before the SpatialData object is saved.
+    """
+    if not 0.0 <= mixing <= 1.0:
+        raise ValueError(f"mixing must be in [0, 1], got {mixing}")
+    if activation_sd < 0.0:
+        raise ValueError("activation_sd must be >= 0")
+    if not mixing_strengths:
+        raise ValueError("mixing_strengths must contain at least one value")
+    if any(not 0.0 < value < 1.0 for value in mixing_strengths):
+        raise ValueError("All mixing_strengths must lie strictly between 0 and 1")
+
+    rng = np.random.default_rng(seed)
+
+    original_labels = _balanced_original_celltypes(
+        n_cells=n_cells,
         seed=seed,
     )
 
-    cell_type_specs = make_celltype_specs(
-        cell_types=list(CELL_TYPES),
-        proportions=[1 / len(CELL_TYPES)] * len(CELL_TYPES),
-        program_names=[program.name for program in programs],
-        drift=float(drift),
+    # Draw these once deterministically from the seed. Recreating this function
+    # for every sweep value therefore gives a nested perturbation:
+    # cells mixed at m=0.2 are also mixed at m=0.3, etc.
+    mixing_rank = rng.random(n_cells)
+    strength_idx = rng.integers(
+        0,
+        len(mixing_strengths),
+        size=n_cells,
+    )
+
+    celltype_to_idx = {
+        celltype: idx
+        for idx, celltype in enumerate(CELL_TYPES)
+    }
+
+    target_idx = np.empty(n_cells, dtype=int)
+    for i, origin in enumerate(original_labels):
+        origin_idx = celltype_to_idx[origin]
+        candidates = np.delete(np.arange(len(CELL_TYPES)), origin_idx)
+        target_idx[i] = rng.choice(candidates)
+
+    is_mixed = mixing_rank < mixing
+
+    state_labels = original_labels.astype(object).copy()
+    state_to_origin: dict[str, str] = {}
+    state_to_activation: dict[str, np.ndarray] = {}
+
+    n_specific = len(CELL_TYPES)
+
+    for i, origin in enumerate(original_labels):
+        origin_idx = celltype_to_idx[origin]
+
+        if is_mixed[i]:
+            target = CELL_TYPES[target_idx[i]]
+            target_program_idx = target_idx[i]
+            lam = float(mixing_strengths[strength_idx[i]])
+
+            state = (
+                f"{origin}__to__{target}"
+                f"__lambda_{lam:.2f}"
+            )
+
+            activation = np.zeros(n_specific + 1, dtype=float)
+            activation[origin_idx] = 1.0 - lam
+            activation[target_program_idx] = lam
+            activation[-1] = 1.0  # Universal program
+        else:
+            state = origin
+            activation = np.zeros(n_specific + 1, dtype=float)
+            activation[origin_idx] = 1.0
+            activation[-1] = 1.0
+
+        state_labels[i] = state
+        state_to_origin[state] = origin
+        state_to_activation[state] = activation
+
+    state_counts = pd.Series(state_labels).value_counts(sort=False)
+
+    variability = np.full(n_specific + 1, activation_sd, dtype=float)
+    variability[-1] = 0.0  # keep Universal program fixed
+
+    cell_type_specs: dict[str, CellTypeSpec] = {}
+    state_morphology: dict[str, MorphologySpec] = {}
+
+    for state, count in state_counts.items():
+        origin = state_to_origin[state]
+
+        cell_type_specs[state] = CellTypeSpec(
+            name=state,
+            n_cells=int(count),
+            program_activations=state_to_activation[state].tolist(),
+            program_variability=variability.tolist(),
+        )
+        state_morphology[state] = CELLTYPE_MORPHOLOGY[origin]
+
+    return (
+        original_labels,
+        state_labels.astype(str),
+        cell_type_specs,
+        state_to_origin,
+        state_morphology,
+    )
+
+
+def create_simulation(
+    mixing: float,
+    output_dir: Path,
+    seed: int = SEED,
+) -> tuple[sd.SpatialData, pd.DataFrame]:
+    """Simulate one dataset with a specified fraction of mixed cells."""
+    programs, gene_names = make_gene_programs(
+        n_programs=5,
+        n_genes_per_program=50,
+        n_hk_genes=50,
+        seed=seed,
+    )
+
+    (
+        original_labels,
+        state_labels,
+        cell_type_specs,
+        state_to_origin,
+        state_morphology,
+    ) = make_cell_expression_states(
+        mixing=mixing,
+        n_cells=N_CELLS,
         seed=seed,
     )
 
@@ -196,16 +348,30 @@ def create_simulation(
         programs=programs,
         gene_names=gene_names,
         cell_type_specs=cell_type_specs,
-        celltype_morphology=CELLTYPE_MORPHOLOGY,
+        celltype_morphology=state_morphology,
         default_morphology=MorphologySpec.default(),
-        leakage_by_celltype=0.0,
     )
 
     simulator = SpotlessSimulator(config)
-    simulator.run_full_simulation()
+
+    # Run the simulation step-wise so the temporary expression-state labels
+    # are used for count generation, but the saved biological annotation is
+    # the original cell type.
+    simulator.generate_gene_parameters()
+    simulator.initialize_cells(
+        input_cell_types=state_labels,
+    )
+    simulator.simulate_counts()
+
+    # Restore the original biological labels after expression has been
+    # simulated. Transcript placement and the saved SpatialData therefore use
+    # the original cell-type labels.
+    simulator.cell_gdf[CELLTYPE_KEY] = original_labels
+
+    simulator.simulate_transcript_locations()
 
     temporary_path = output_dir / (
-        f"_temporary_drift_{drift:.1f}".replace(".", "_") + ".zarr"
+        f"_temporary_mixing_{mixing:.1f}".replace(".", "_") + ".zarr"
     )
 
     sdata = simulator.save_spatialdata(
@@ -218,13 +384,13 @@ def create_simulation(
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
-        description="Simulate increasing cell-type mixing and run SegTraQ."
+        description="Simulate a progressively increasing fraction of transcriptionally mixed cells and run SegTraQ."
     )
 
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("data/drift_sweep"),
+        default=Path("data/mixing_sweep"),
         help="Directory in which analyzed SpatialData objects are saved.",
     )
 
@@ -242,22 +408,50 @@ def run_sweep(
     output_dir: Path,
     seed: int = SEED,
 ):
-    """Run the complete drift sweep and save analyzed SpatialData objects."""
+    """Run baseline + progressive cell-level mixing sweep and save analyzed SpatialData objects."""
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    for drift in DRIFT_VALUES:
-        name = f"drift_{drift:.1f}".replace(".", "_")
+    # -------------------------------------------------------------
+    # Baseline: mixing=0
+    # Markers are derived ONCE from this simulation
+    # -------------------------------------------------------------
+    print("\nRunning baseline")
+
+    baseline_sdata, baseline_gpar_df = create_simulation(
+        mixing=0.0,
+        output_dir=output_dir,
+        seed=seed,
+    )
+
+    markers = markers_from_sim(baseline_gpar_df)
+
+    analyze_and_write(
+        sdata=baseline_sdata,
+        name="baseline",
+        output_dir=output_dir,
+        markers=markers,
+    )
+
+    print(f"Saved {output_dir / 'baseline.zarr'}")
+
+    # -------------------------------------------------------------
+    # Perturbations:
+    # fraction of transcriptionally mixed cells increases from 0 to 1
+    # -------------------------------------------------------------
+    for mixing in MIXING_VALUES:
+        mixing = float(mixing)
+
+        name = f"mixing_{mixing:.1f}"
 
         print(f"\nRunning {name}")
 
-        sdata, gpar_df = create_simulation(
-            drift=float(drift),
+        sdata, _ = create_simulation(
+            mixing=mixing,
             output_dir=output_dir,
             seed=seed,
         )
 
-        markers = markers_from_sim(gpar_df)
-
+        # Reuse baseline markers
         analyze_and_write(
             sdata=sdata,
             name=name,

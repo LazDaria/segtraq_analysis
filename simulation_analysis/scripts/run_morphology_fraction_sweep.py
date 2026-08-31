@@ -81,7 +81,8 @@ def create_baseline(output_path: Path, seed: int = SEED) -> sd.SpatialData:
     programs, gene_names = make_gene_programs(
         n_programs=5,
         n_genes_per_program=50,
-        n_hk_genes=50,
+        n_hk_genes=50, 
+        loading_range=(20, 30),
         overlap=0, #makes the gene programs themselves disjoint
         seed=seed,
     )
@@ -90,6 +91,7 @@ def create_baseline(output_path: Path, seed: int = SEED) -> sd.SpatialData:
         cell_types=list(CELL_TYPES),
         proportions=[0.2] * len(CELL_TYPES),
         program_names=[program.name for program in programs],
+        variability_fraction=np.zeros((len(CELL_TYPES), 1)),
         drift=0, # makes each cell type activate only its assigned primary program
         seed=seed,
     )
@@ -110,8 +112,10 @@ def create_baseline(output_path: Path, seed: int = SEED) -> sd.SpatialData:
         cell_type_specs=cell_type_specs,
         celltype_morphology=celltype_morphology,
         default_morphology=MorphologySpec.default(),
-        expression_baseline=1e-8, # baseline expression of foreign marker
+        expression_baseline=0, # baseline expression of foreign marker
         leakage_by_celltype=0.0,
+        overdispersion_cv=1e-6,
+        overdispersion_exponent=0.0,
     )
 
     baseline_simulator = SpotlessSimulator(baseline_config)
@@ -665,7 +669,7 @@ def initialize_segtraq(sdata: sd.SpatialData) -> segtraq.SegTraQ:
         tables_area_key=None,
         tables_centroid_x_key=None,
         tables_centroid_y_key=None,
-        filter_kwargs={"min_qv": None},
+        filter_kwargs={"min_qv": None, "control_prefixes": ["hk_"]},
     )
 
 
@@ -677,7 +681,8 @@ def run_segtraq(
     st.run_baseline()
     st.run_clustering_stability(purity_kwargs={"resolution": 0.2}, ari_kwargs={"resolution": 0.2},
                                 connectedness_kwargs={"resolution": 0.2}, silhouette_kwargs={"resolution": 0.2})
-    st.run_region_similarity()
+    st.run_region_similarity(
+        )
 
     st.run_supervised(
         cell_type_key=CELLTYPE_KEY,

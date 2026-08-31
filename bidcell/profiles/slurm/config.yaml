@@ -19,7 +19,19 @@ set-resources:
         mem_mb: 256000
     run_bidcell:
         slurm_partition: gpu-training
-        slurm_gres: gpu:1
+        gres: "gpu:1"
         cpus_per_task: 32
         mem_mb: 512000
         runtime: 15000
+    make_cell_gene_matrix:
+        slurm_partition: bigmem
+        mem_mb: 500000
+        runtime: 10000
+    get_centroids:
+        slurm_partition: htc-el8
+        mem_mb: 32000
+        runtime: 1440
+    make_spatialdata:
+        slurm_partition: bigmem
+        mem_mb: 128000
+        runtime: 1440

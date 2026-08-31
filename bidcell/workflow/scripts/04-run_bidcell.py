@@ -1,3 +1,8 @@
+import torch
+
+if not torch.cuda.is_available():
+    raise RuntimeError("CUDA is not available; refusing to run BIDCell on CPU.")
+
 import os
 from pathlib import Path
 
@@ -33,6 +38,8 @@ if not hasattr(np, "VisibleDeprecationWarning") and hasattr(np, "exceptions"):
     np.VisibleDeprecationWarning = np.exceptions.VisibleDeprecationWarning
 
 from bidcell import BIDCellModel
+from bidcell.model.predict import predict, fill_grid
+from bidcell.model.postprocess_predictions import postprocess_predictions
 
 
 yaml = YAML()
@@ -53,11 +60,14 @@ cfg["testing_params"]["test_epoch"] = int(snakemake.params.test_epoch)
 cfg["testing_params"]["test_step"] = int(snakemake.params.test_step)
 
 Path(snakemake.params.data_dir).mkdir(parents=True, exist_ok=True)
-Path(snakemake.output.runtime_config).parent.mkdir(parents=True, exist_ok=True)
-with open(snakemake.output.runtime_config, "w") as handle:
+runtime_config = Path(snakemake.params.runtime_config)
+
+runtime_config.parent.mkdir(parents=True, exist_ok=True)
+
+with open(runtime_config, "w") as handle:
     yaml.dump(cfg, handle)
 
-model = BIDCellModel(snakemake.output.runtime_config)
+model = BIDCellModel(runtime_config)
 print("preprocessing===========")
 model.segment_nuclei()
 model.generate_expression_maps()
@@ -67,4 +77,23 @@ model.preannotate()
 print("train===================")
 model.train()
 print("prediction==============")
-model.predict()
+
+# Run neural-network prediction only.
+# This returns:
+# .../model_outputs/<timestamp>/test_output
+test_output_dir = predict(model.config)
+
+# Get the exact timestamp used by prediction.
+timestamp = Path(test_output_dir).parent.name
+print("BIDCell timestamp:", timestamp)
+
+# Combine shifted predictions.
+fill_grid(model.config, timestamp)
+
+# Generate the final connected segmentation.
+postprocess_predictions(model.config, timestamp)
+
+# Save the timestamp for the downstream cell-gene-matrix rule.
+Path(snakemake.output.timestamp).write_text(timestamp + "\n")
+
+print("Prediction and postprocessing complete.")

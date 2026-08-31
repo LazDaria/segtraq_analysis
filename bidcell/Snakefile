@@ -9,7 +9,6 @@ def p(path):
 
 
 WORK_ROOT = p(config["paths"]["work_root"])
-RESULTS_DIR = p(config["paths"]["results_dir"])
 DATA_DIR = f"{WORK_ROOT}/data"
 XENIUM_DIR = f"{DATA_DIR}/xenium"
 REFERENCE_DIR = f"{DATA_DIR}/reference"
@@ -20,6 +19,7 @@ REF_OUT_DIR = f"{WORK_ROOT}/reference"
 XENIUM_TRANSCRIPTS = f"{XENIUM_DIR}/transcripts.parquet"
 XENIUM_MORPHOLOGY = f"{XENIUM_DIR}/morphology.ome.tif"
 XENIUM_GENE_PANEL = f"{XENIUM_DIR}/gene_panel.json"
+XENIUM_DOWNLOAD_DONE = f"{XENIUM_DIR}/.xenium_download_complete"
 
 REF_COUNTS = f"{REFERENCE_DIR}/count_matrix.h5"
 REF_ANNOTATIONS = f"{REFERENCE_DIR}/Cell_Barcode_Type_Matrices.xlsx"
@@ -31,9 +31,16 @@ NEG_MARKERS = f"{REF_OUT_DIR}/negative_marker_list_Janesick_breastCancer_Chromiu
 TRANSCRIPTS_CSV = f"{PREP_DIR}/transcripts.csv.gz"
 DAPI_2D = f"{PREP_DIR}/dapi_2d.tif"
 RUNTIME_CONFIG = f"{WORK_ROOT}/xenium_breast.runtime.yaml"
-BIDCELL_DONE = f"{BIDCELL_DIR}/.bidcell_complete"
+
+BIDCELL_CORE_DONE = f"{BIDCELL_DIR}/.bidcell_core_complete"
+BIDCELL_TIMESTAMP = f"{BIDCELL_DIR}/.bidcell_timestamp"
+
+MATRIX_RUNTIME_CONFIG = f"{WORK_ROOT}/xenium_breast.matrix.runtime.yaml"
+CELL_GENE_DONE = f"{BIDCELL_DIR}/.cell_gene_matrix_complete"
+
 CENTROIDS_DONE = f"{BIDCELL_DIR}/.centroids_complete"
-FINAL_DONE = f"{RESULTS_DIR}/.pipeline_complete"
+BIDCELL_ZARR = f"{BIDCELL_DIR}/bidcell.zarr"
+FINAL_DONE = f"{BIDCELL_DIR}/.pipeline_complete"
 
 
 rule all:
@@ -43,11 +50,10 @@ rule all:
 
 rule download_xenium:
     output:
-        transcripts=XENIUM_TRANSCRIPTS,
-        morphology=XENIUM_MORPHOLOGY,
-        gene_panel=XENIUM_GENE_PANEL,
+        done=touch(XENIUM_DOWNLOAD_DONE),
     params:
         bundle_url=config["downloads"]["xenium_bundle_url"],
+        xenium_dir=XENIUM_DIR,
         keep_archive=config["downloads"].get("keep_xenium_archive", False),
     conda:
         "workflow/envs/download.yaml"
@@ -135,24 +141,56 @@ rule run_bidcell:
         positive_markers=POS_MARKERS,
         negative_markers=NEG_MARKERS,
     output:
-        runtime_config=RUNTIME_CONFIG,
-        done=touch(BIDCELL_DONE),
+        timestamp=BIDCELL_TIMESTAMP, 
+        done=touch(BIDCELL_CORE_DONE),
     params:
         data_dir=BIDCELL_DIR,
         total_epochs=config["bidcell"].get("total_epochs", 2),
         total_steps=config["bidcell"].get("total_steps", 4000),
         test_epoch=config["bidcell"].get("test_epoch", 2),
         test_step=config["bidcell"].get("test_step", 4000),
+        runtime_config=RUNTIME_CONFIG,
     threads: 32
     conda:
         "workflow/envs/bidcell.yaml"
     script:
         "workflow/scripts/04-run_bidcell.py"
 
+rule make_cell_gene_matrix:
+    input:
+        bidcell_done=BIDCELL_CORE_DONE,
+        timestamp=BIDCELL_TIMESTAMP,
+        template="config/xenium_breast.yaml",
+        dapi=DAPI_2D,
+        transcripts=TRANSCRIPTS_CSV,
+        reference=REF_CSV,
+        positive_markers=POS_MARKERS,
+        negative_markers=NEG_MARKERS,
+
+    output:
+        runtime_config=MATRIX_RUNTIME_CONFIG,
+        done=touch(CELL_GENE_DONE),
+
+    params:
+        data_dir=BIDCELL_DIR,
+        total_epochs=config["bidcell"].get("total_epochs", 2),
+        total_steps=config["bidcell"].get("total_steps", 4000),
+        test_epoch=config["bidcell"].get("test_epoch", 2),
+        test_step=config["bidcell"].get("test_step", 4000),
+
+    threads:
+        config["bidcell"].get("cell_gene_matrix_cpus", 4)
+
+    conda:
+        "workflow/envs/bidcell.yaml"
+
+    script:
+        "workflow/scripts/05-make_cell_gene_matrix.py"
+
 
 rule get_centroids:
     input:
-        done=BIDCELL_DONE,
+        done=CELL_GENE_DONE,
     output:
         done=touch(CENTROIDS_DONE),
     params:
@@ -164,17 +202,26 @@ rule get_centroids:
         "workflow/scripts/06-get_centroids.py"
 
 
+rule make_spatialdata:
+    input:
+        centroids_done=CENTROIDS_DONE,
+    output:
+        zarr=directory(BIDCELL_ZARR),
+    params:
+        data_dir=BIDCELL_DIR,
+        xenium_dir=XENIUM_DIR,
+    conda:
+        "workflow/envs/spatialdata.yaml"
+    script:
+        "workflow/scripts/07-make_spatialdata.py"
+
+
 rule finalize:
     input:
-        centroids=CENTROIDS_DONE,
+        zarr=BIDCELL_ZARR,
     output:
         done=touch(FINAL_DONE),
-    params:
-        source=BIDCELL_DIR,
-        link=f"{RESULTS_DIR}/bidcell_output",
     shell:
         r"""
-        mkdir -p "$(dirname {output.done:q})"
-        ln -sfn "{params.source}" "{params.link}"
         touch {output.done:q}
         """

@@ -9,3 +9,4 @@ dependencies:
   - imagecodecs
   - tqdm
   - ruamel.yaml
+  - scikit-image

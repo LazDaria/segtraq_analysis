@@ -1,112 +1,95 @@
-
-import tifffile
-import numpy as np
 import glob
-from tqdm import tqdm
-import copy
-from multiprocessing import Pool, cpu_count, Process
 import os
+
 import pandas as pd
+import tifffile
+from skimage.measure import regionprops_table
+from tqdm import tqdm
 
 
-def process_centroids(chunk, fp_centroids, nuclei_whole, cell_ids_all, hs, ws):
-    df_chunk = pd.DataFrame(0.0, index=cell_ids_all, columns=["x", "y"])
-    # print(df_chunk.dtypes)
+directory = str(snakemake.params.data_dir)
+pattern = "cell_gene_matrices/*/expr_mat.csv"
 
-    for c_id in chunk:
-        mass_x, mass_y = np.where(nuclei_whole == c_id)
-        cent_h = np.average(mass_x) + float(hs)
-        cent_w = np.average(mass_y) + float(ws)
-        df_chunk.loc[c_id, "x"] = cent_w
-        df_chunk.loc[c_id, "y"] = cent_h
-        # print(c_id, cent_h, df_chunk.loc[c_id, "x"], cent_w)
+for fp_expr_mat in glob.glob(f"{directory}/{pattern}"):
 
-    fp_out = fp_centroids.replace("CHUNK", str(chunk[0]))
-    df_chunk.to_csv(fp_out)
+    date = os.path.basename(os.path.dirname(fp_expr_mat))
+    base_dir = f"{directory}/model_outputs/{date}/test_output"
 
+    fps_nuclei = glob.glob(
+        base_dir + "/**/*_connected.tif",
+        recursive=True,
+    )
 
-if True:
+    dir_out = os.path.join(
+        os.path.dirname(fp_expr_mat),
+        "cell_centroids",
+    )
 
-    # CHANGE THESE 3 FOR YOUR COMPUTER/FILES
-    # fps_nuclei = ["_breast2/nuclei.tif"]
-    # n_cpus = 8
-    # dir_out = "_breast2/nuclei"
-    directory = str(snakemake.params.data_dir)
-    pattern = "cell_gene_matrices/*/expr_mat.csv"
-    for fp_expr_mat in glob.glob(f"{directory}/{pattern}"):
-        date = os.path.basename(os.path.dirname(fp_expr_mat))
-        base_dir = f"{directory}/model_outputs/{date}/test_output"
+    if len(fps_nuclei) == 0:
+        print("no segmentation tif found for", fp_expr_mat)
+        continue
 
-        fps_nuclei = glob.glob(base_dir + "/**/*_connected.tif", recursive=True)
-        n_cpus = int(snakemake.threads)
-        dir_out = os.path.join(os.path.dirname(fp_expr_mat), "cell_centroids")
+    os.makedirs(dir_out, exist_ok=True)
 
-        #########
+    print(len(fps_nuclei), "segmentation tif found")
 
-        if len(fps_nuclei) == 0:
-            print("no segmentation tif found for", fp_expr_mat)
-            continue
+    for fp_nuclei in tqdm(fps_nuclei):
 
-        if not os.path.exists(dir_out):
-            os.makedirs(dir_out)
+        fp_centroids_all = os.path.join(
+            dir_out,
+            os.path.basename(fp_nuclei).replace(
+                ".tif",
+                "_centroids.csv",
+            ),
+        )
 
-        print(len(fps_nuclei), "segmentation tif found")
+        print("Reading segmentation:", fp_nuclei)
+        nuclei_whole = tifffile.imread(fp_nuclei)
 
-        fp_centroids = f"{dir_out}/centroids_chunk_CHUNK.csv"
+        print(nuclei_whole.shape, "shape")
 
-        for fp_nuclei in tqdm(fps_nuclei):
-            # dir_out = fp_nuclei.replace("_processed.tif", "")
+        print("Computing centroids")
 
-            fp_centroids_all = f"{dir_out}/{os.path.basename(fp_nuclei).replace('.tif', '_centroids.csv')}"
+        props = regionprops_table(
+            nuclei_whole,
+            properties=("label", "centroid"),
+        )
 
-            nuclei_whole = tifffile.imread(fp_nuclei)
+        df_cent = pd.DataFrame(props).rename(
+            columns={
+                "label": "cell_id",
+                "centroid-0": "y",
+                "centroid-1": "x",
+            }
+        )
 
-            hs = 0
-            ws = 0
-            hsize = nuclei_whole.shape[0]
-            wsize = nuclei_whole.shape[1]
+        df_cent = df_cent.set_index("cell_id")
 
-            print(len(np.unique(nuclei_whole)), "nuclei")
-            print(nuclei_whole.shape, "shape")
-            # exit()
+        print(len(df_cent), "cells")
+        print("x range:", df_cent["x"].min(), df_cent["x"].max())
+        print("y range:", df_cent["y"].min(), df_cent["y"].max())
 
-            # CENTROIDS
-            cell_ids_all = np.unique(nuclei_whole)
-            cell_ids_all = cell_ids_all[cell_ids_all != 0]
+        df_cent.to_csv(fp_centroids_all)
 
-            # exit()
+        print("Adding centroids to expression matrix")
 
-            all_splits = [chunk for chunk in np.array_split(cell_ids_all, n_cpus) if len(chunk) > 0]
-            processes = []
+        df_expr = pd.read_csv(
+            fp_expr_mat,
+            index_col=0,
+        )
 
-            for chunk in all_splits:
-                p = Process(
-                    target=process_centroids, args=(chunk, fp_centroids, nuclei_whole, cell_ids_all, hs, ws)
-                )
-                processes.append(p)
-                p.start()
+        df_expr = df_expr.drop(
+            columns=["x", "y"],
+            errors="ignore",
+        )
 
-            for p in processes:
-                p.join()
+        df_expr = df_expr.merge(
+            df_cent,
+            left_on="cell_id",
+            right_index=True,
+            how="left",
+        )
 
-            print("combining centroids chunks")
-            df_cent = pd.DataFrame(0.0, index=cell_ids_all, columns=["x", "y"])
-            fp_chunks = glob.glob(dir_out + "/centroids_chunk_*.csv")
-            for fpc in fp_chunks:
-                df_i = pd.read_csv(fpc, index_col=0)
-                df_cent = df_cent.add(df_i)
-                os.remove(fpc)
-            print("obtained centroids")
-            print(df_cent["x"].min(), df_cent["x"].max())
-            print(df_cent["y"].min(), df_cent["y"].max())
-            df_cent.to_csv(fp_centroids_all)
+        df_expr.to_csv(fp_expr_mat)
 
-            df_expr = pd.read_csv(fp_expr_mat, index_col=0)
-            df_expr = df_expr.drop(columns=["x", "y"], errors="ignore")
-            df_expr = df_expr.merge(
-                df_cent,
-                left_on="cell_id",
-                right_index=True,
-                how="left",
-            )
-            df_expr.to_csv(fp_expr_mat)
+        print("Finished:", fp_expr_mat)

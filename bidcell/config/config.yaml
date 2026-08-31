@@ -5,7 +5,6 @@ paths:
   # IMPORTANT: BIDCell generated ~2.6 TB of expr_maps in the validated run.
   # Point this to a scratch/filesystem with at least ~3.5-4 TB free.
   work_root: /scratch/$USER/bidcell_xenium_breast
-  results_dir: results
 
 downloads:
   # Open the dataset page below, click "Xenium Output Bundle", and paste the
@@ -35,3 +34,4 @@ bidcell:
   total_steps: 4000
   test_epoch: 2
   test_step: 4000
+  cell_gene_matrix_cpus: 4
