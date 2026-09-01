@@ -359,7 +359,6 @@ def create_baseline(
         n_programs=5,
         n_genes_per_program=50,
         n_hk_genes=50,
-        #loading_range=(20, 30),
         overlap=0,
         seed=seed,
     )
@@ -430,7 +429,6 @@ def create_simulation(
         n_programs=5,
         n_genes_per_program=50,
         n_hk_genes=50,
-        #loading_range=(20, 30),
         overlap=0,
         seed=seed,
     )

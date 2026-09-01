@@ -26,7 +26,8 @@ import segtraq
 
 SEED = 42
 LEAKAGE_VALUES = np.arange(0.0, 0.81, 0.2)
-LEAKAGE_DISTANCE = 0.25
+#LEAKAGE_DISTANCE = 0.25
+LEAKAGE_DISTANCE = 0.3
 CELL_TYPES = ["sender", "receiver"]
 
 CELLS_KEY = "cells"
@@ -230,7 +231,7 @@ def run_segtraq(sdata, markers):
     st.run_region_similarity(     
         similarity_nucleus_cell_kwargs={"n_permutations": 1000},
         similarity_nucleus_cytoplasm_kwargs={"n_permutations": 1000},
-        border_admixture_score_kwargs={"n_permutations": 1000}
+        border_admixture_score_kwargs={"n_permutations": 1000, "border_fraction_of_radious": 0.3}
         )
     st.run_supervised(cell_type_key=CELLTYPE_KEY, markers=markers)
     st.run_point_statistics()
@@ -243,6 +244,7 @@ def simulate_leakage(leakage, output_dir: Path, seed=SEED):
         n_programs=2,
         n_genes_per_program=50,
         n_hk_genes=200,
+        #loading_range=(50, 80),
         overlap=0, #makes the gene programs themselves disjoint
         seed=seed,
     )
