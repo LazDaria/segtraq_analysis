@@ -19,6 +19,7 @@ from STpuppeteer.simulation import (
     SpotlessSimulator,
     make_celltype_specs,
     make_gene_programs,
+    MorphologySpec
 )
 
 import segtraq
@@ -26,8 +27,7 @@ import segtraq
 
 SEED = 42
 LEAKAGE_VALUES = np.arange(0.0, 0.81, 0.2)
-#LEAKAGE_DISTANCE = 0.25
-LEAKAGE_DISTANCE = 0.3
+LEAKAGE_DISTANCE = 0.25
 CELL_TYPES = ["sender", "receiver"]
 
 CELLS_KEY = "cells"
@@ -223,15 +223,15 @@ def run_segtraq(sdata, markers):
 
     st.run_baseline()
     st.run_clustering_stability(
-        purity_kwargs={"resolution": 0.2},
-        ari_kwargs={"resolution": 0.2},
-        connectedness_kwargs={"resolution": 0.2},
-        silhouette_kwargs={"resolution": 0.2},
+        purity_kwargs={"resolution": 0.1},
+        ari_kwargs={"resolution": 0.1},
+        connectedness_kwargs={"resolution": 0.1},
+        silhouette_kwargs={"resolution": 0.1},
     )
     st.run_region_similarity(     
         similarity_nucleus_cell_kwargs={"n_permutations": 1000},
         similarity_nucleus_cytoplasm_kwargs={"n_permutations": 1000},
-        border_admixture_score_kwargs={"n_permutations": 1000, "border_fraction_of_radious": 0.3}
+        border_admixture_score_kwargs={"n_permutations": 1000}
         )
     st.run_supervised(cell_type_key=CELLTYPE_KEY, markers=markers)
     st.run_point_statistics()
@@ -240,11 +240,14 @@ def run_segtraq(sdata, markers):
 
 
 def simulate_leakage(leakage, output_dir: Path, seed=SEED):
+    activation_matrix = np.array([[2.1, 0.0, 0.5], 
+                                  [0.0, 0.7, 0.5]])
+    
     programs, gene_names = make_gene_programs(
         n_programs=2,
         n_genes_per_program=50,
         n_hk_genes=200,
-        #loading_range=(50, 80),
+        hk_loading = 0.5,
         overlap=0, #makes the gene programs themselves disjoint
         seed=seed,
     )
@@ -254,22 +257,25 @@ def simulate_leakage(leakage, output_dir: Path, seed=SEED):
         program_names=[p.name for p in programs],
         variability_fraction=np.zeros((len(CELL_TYPES), 1)),
         drift=0, # makes each cell type activate only its assigned primary program
-        alpha=0,
+        activation_matrix=activation_matrix,
         seed=seed,
     )
     config = SimulationConfig(
         programs=programs,
         gene_names=gene_names,
         cell_type_specs=specs,
-        canvas_size=100,
-        n_cells=300,
-        continuity=0.6,
+        n_cells=500,
+        canvas_size=170,
+        continuity=0.7,
         fuzziness=0.2,
         expression_baseline=0, # baseline expression of foreign marker
         overdispersion_cv=1e-6,
         overdispersion_exponent=0.0,
         leakage_by_celltype=[leakage, 0],
         leak_dist_factor=LEAKAGE_DISTANCE,
+        default_morphology=MorphologySpec(
+            expansion_ratio=2.5,
+        ),
         seed=seed,
     )
 

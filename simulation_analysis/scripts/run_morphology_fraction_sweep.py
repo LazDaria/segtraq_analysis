@@ -82,7 +82,6 @@ def create_baseline(output_path: Path, seed: int = SEED) -> sd.SpatialData:
         n_programs=5,
         n_genes_per_program=50,
         n_hk_genes=50, 
-        loading_range=(20, 30),
         overlap=0, #makes the gene programs themselves disjoint
         seed=seed,
     )
@@ -114,8 +113,6 @@ def create_baseline(output_path: Path, seed: int = SEED) -> sd.SpatialData:
         default_morphology=MorphologySpec.default(),
         expression_baseline=0, # baseline expression of foreign marker
         leakage_by_celltype=0.0,
-        overdispersion_cv=1e-6,
-        overdispersion_exponent=0.0,
     )
 
     baseline_simulator = SpotlessSimulator(baseline_config)

@@ -382,8 +382,8 @@ def create_baseline(
         default_morphology=MorphologySpec.default(),
         expression_baseline=0,
         leakage_by_celltype=0.0,
-        overdispersion_cv=1e-6,
-        overdispersion_exponent=0.0,
+        # overdispersion_cv=1e-6,
+        # overdispersion_exponent=0.0,
     )
 
     simulator = SpotlessSimulator(config)
@@ -456,8 +456,8 @@ def create_simulation(
         default_morphology=MorphologySpec.default(),
         expression_baseline=0,
         leakage_by_celltype=0.0,
-        overdispersion_cv=1e-6,
-        overdispersion_exponent=0.0,
+        # overdispersion_cv=1e-6,
+        # overdispersion_exponent=0.0,
     )
 
     simulator = SpotlessSimulator(config)
