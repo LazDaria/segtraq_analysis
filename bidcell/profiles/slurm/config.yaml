@@ -1,0 +1,37 @@
+__use_yte__: true
+
+executor: slurm
+jobs: 16
+latency-wait: 60
+
+use-conda: true
+
+default-resources:
+    slurm_account: huber
+    slurm_partition: htc-el8
+    runtime: 1440
+    mem_mb: 16000
+
+set-resources:
+    parquet_to_csv:
+        mem_mb: 32000
+    maximum_projection:
+        mem_mb: 256000
+    run_bidcell:
+        slurm_partition: gpu-training
+        gres: "gpu:1"
+        cpus_per_task: 32
+        mem_mb: 512000
+        runtime: 15000
+    make_cell_gene_matrix:
+        slurm_partition: bigmem
+        mem_mb: 500000
+        runtime: 10000
+    get_centroids:
+        slurm_partition: htc-el8
+        mem_mb: 32000
+        runtime: 1440
+    make_spatialdata:
+        slurm_partition: bigmem
+        mem_mb: 128000
+        runtime: 1440
