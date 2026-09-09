@@ -223,10 +223,10 @@ def run_segtraq(sdata, markers):
 
     st.run_baseline()
     st.run_clustering_stability(
-        purity_kwargs={"resolution": 0.1},
-        ari_kwargs={"resolution": 0.1},
-        connectedness_kwargs={"resolution": 0.1},
-        silhouette_kwargs={"resolution": 0.1},
+        purity_kwargs={"resolution": 0.05},
+        ari_kwargs={"resolution": 0.05},
+        connectedness_kwargs={"resolution": 0.05},
+        silhouette_kwargs={"resolution": 0.05},
     )
     st.run_region_similarity(     
         similarity_nucleus_cell_kwargs={"n_permutations": 1000},
