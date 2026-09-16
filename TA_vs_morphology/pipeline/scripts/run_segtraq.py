@@ -71,6 +71,8 @@ def main():
     adata_q.layers["counts"] = adata_q.X.copy()
     sc.pp.normalize_total(adata_q, inplace=True)
     sc.pp.log1p(adata_q)
+    #Remove zero-count cells??
+    
     sc.pp.highly_variable_genes(adata_q, flavor="seurat", n_top_genes=2000, inplace=True)
     sc.pp.pca(adata_q, n_comps=50, use_highly_variable=True, svd_solver="arpack")
     sc.pp.neighbors(adata_q)
