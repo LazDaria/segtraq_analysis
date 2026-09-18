@@ -85,7 +85,7 @@ for element in [
 
 
 # Crop after coordinate alignment.
-cfg = snakemake.config["crop"]
+cfg = snakemake.params.crop
 
 if cfg["enabled"]:
     sdata = sdata.query.bounding_box(

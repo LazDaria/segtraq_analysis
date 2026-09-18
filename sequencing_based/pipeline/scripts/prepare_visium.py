@@ -14,7 +14,7 @@ bin_key = f"{dataset}_square_002um"
 
 
 def crop(sdata):
-    cfg = snakemake.config["crop"]
+    cfg = snakemake.params.crop
 
     if not cfg["enabled"]:
         return sdata
@@ -33,6 +33,7 @@ def crop(sdata):
 sdata = spatialdata_io.visium_hd(
     snakemake.params.dataset_dir,
     load_nucleus_segmentations=True,
+    filtered_counts_file=False,
     bin_size=2,
 )
 

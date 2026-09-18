@@ -8,6 +8,10 @@ default-resources:
     slurm_partition: htc-el8
     runtime: 180
 set-resources:
+    prepare_reference:
+        slurm_partition: htc-el8
+        mem_mb: 32G
+        runtime: 60
     run_proseg:
         slurm_partition: htc-el8
         mem_mb: 256G
@@ -24,13 +28,13 @@ set-resources:
         mem_mb: 256G
     run_segtraq_visium:
         slurm_partition: bigmem
-        #mem_mb: 1024G
-        mem_mb: 512G
+        mem_mb: 1024G
+        #mem_mb: 512G
         runtime: 6000
         cpus_per_task: 32
     run_segtraq_proseg:
         slurm_partition: bigmem
-        #mem_mb: 1024G
-        mem_mb: 512G
+        mem_mb: 1024G
+        #mem_mb: 512G
         runtime: 6000
         cpus_per_task: 32

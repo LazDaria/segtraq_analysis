@@ -40,7 +40,7 @@ scrna_datasets:
       FLEX_Ovarian_Barcode_Cluster_Annotation.csv: "https://cf.10xgenomics.com/supp/cell-exp/FLEX_Ovarian_Barcode_Cluster_Annotation.csv"
 
 crop:
-  enabled: true
+  enabled: false
   xmin: 10000
   ymin: 10000
   width: 5000

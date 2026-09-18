@@ -1,7 +1,7 @@
 import scanpy as sc
 import pandas as pd
 
-adata = sc.read_10x_mtx(snakemake.input.matrix)
+adata = sc.read_10x_mtx(snakemake.params.matrix_dir)
 
 ann = pd.read_csv(
     snakemake.input.annotation,

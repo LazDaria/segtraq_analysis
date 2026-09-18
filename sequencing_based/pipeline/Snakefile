@@ -104,6 +104,12 @@ rule prepare_reference:
             + "FLEX_Ovarian_Barcode_Cluster_Annotation.csv"),
     output:
         data_path + "10x_ovary/17k_Ovarian_Cancer_scFFPE/reference.h5ad"
+    params:
+        matrix_dir=(
+            data_path
+            + "10x_ovary/17k_Ovarian_Cancer_scFFPE/"
+            + "filtered_feature_bc_matrix"
+        ),
     conda:
         "envs/reference.yaml"
     script:
