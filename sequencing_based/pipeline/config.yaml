@@ -38,3 +38,17 @@ scrna_datasets:
       17k_Ovarian_Cancer_scFFPE_web_summary.html: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_web_summary.html"
       17k_Ovarian_Cancer_scFFPE_count_cloupe.cloupe: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_count_cloupe.cloupe"
       FLEX_Ovarian_Barcode_Cluster_Annotation.csv: "https://cf.10xgenomics.com/supp/cell-exp/FLEX_Ovarian_Barcode_Cluster_Annotation.csv"
+
+crop:
+  enabled: false
+  xmin: 10000
+  ymin: 10000
+  width: 5000
+  height: 5000
+
+proseg:
+  executable: "proseg_v3"
+  nthreads: 32
+
+segtraq:
+  n_jobs: 32
