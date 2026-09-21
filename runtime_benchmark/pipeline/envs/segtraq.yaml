@@ -9,4 +9,4 @@ dependencies:
   - pyarrow
   - numpy
   - pip:
-      - /g/huber/users/meyerben/notebooks/spatial_transcriptomics/SegTraQ  # last updated: 05-08-2026
+      - /g/huber/users/meyerben/notebooks/spatial_transcriptomics/SegTraQ  # last updated: 10-09-2026 - 13:24

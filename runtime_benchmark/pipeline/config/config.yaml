@@ -83,25 +83,25 @@ metrics:
   adjusted_rand_index:
     accessor: cs
     function: adjusted_rand_index
-    params: {}
+    params: {"leiden_kwargs": {"flavor": "igraph", "n_iterations": 2}}
     needs_h5ad: false
     
   cluster_connectedness:
     accessor: cs
     function: cluster_connectedness
-    params: {}
+    params: {"leiden_kwargs": {"flavor": "igraph", "n_iterations": 2}}
     needs_h5ad: false
     
   purity:
     accessor: cs
     function: purity
-    params: {}
+    params: {"leiden_kwargs": {"flavor": "igraph", "n_iterations": 2}}
     needs_h5ad: false
     
   silhouette_score:
     accessor: cs
     function: silhouette_score
-    params: {}
+    params: {"leiden_kwargs": {"flavor": "igraph", "n_iterations": 2}}
     needs_h5ad: false
 
   # === RS ===
@@ -114,18 +114,6 @@ metrics:
   match_nuclei_to_cells:
     accessor: rs
     function: match_nuclei_to_cells
-    params: {}
-    needs_h5ad: false
-    
-  similarity_border_neighborhood:
-    accessor: rs
-    function: similarity_border_neighborhood
-    params: {}
-    needs_h5ad: false
-    
-  similarity_center_border:
-    accessor: rs
-    function: similarity_center_border
     params: {}
     needs_h5ad: false
     

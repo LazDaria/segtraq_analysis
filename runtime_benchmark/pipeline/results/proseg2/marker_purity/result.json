@@ -6,7 +6,7 @@
   "params": {},
   "status": "failed",
   "error": "TypeError: _SPFacade.marker_purity() missing 2 required positional arguments: 'cell_type_key' and 'markers'",
-  "function_runtime_s": 0.0031933159998516203,
+  "function_runtime_s": 0.002497341003618203,
   "n_rows": 1,
   "columns": [
     "value"

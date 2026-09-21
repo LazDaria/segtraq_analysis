@@ -6,10 +6,10 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 25.089755604043603,
-  "n_rows": 17881,
+  "function_runtime_s": 13.29586510900117,
+  "n_rows": 17885,
   "columns": [
-    "cell_id",
+    "cell",
     "nucleus_id",
     "iou",
     "nucleus_fraction"

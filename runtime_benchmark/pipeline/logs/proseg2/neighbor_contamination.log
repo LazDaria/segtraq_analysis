@@ -1,9 +1,10 @@
-[2026-08-05T14:55:22.007106+00:00] sample=proseg2 metric=neighbor_contamination accessor=sp function=neighbor_contamination
-[2026-08-05T14:55:22.008125+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
-[2026-08-05T14:55:42.585396+00:00] FAILED:
+[2026-09-10T11:31:48.704709+00:00] sample=proseg2 metric=neighbor_contamination accessor=sp function=neighbor_contamination
+[2026-09-10T11:31:48.708859+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
+[2026-09-10T11:32:08.702512+00:00] FAILED:
 Traceback (most recent call last):
-  File "/g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/runtime_benchmark/pipeline/.snakemake/scripts/tmp1_9hrd6_.run_metric.py", line 76, in <module>
+  File "/g/huber/users/meyerben/notebooks/spatial_transcriptomics/segtraq_analysis/runtime_benchmark/pipeline/.snakemake/scripts/tmpmtzism7z.run_metric.py", line 80, in <module>
     result = func(**func_params)
+             ^^^^^^^^^^^^^^^^^^^
 TypeError: _SPFacade.neighbor_contamination() missing 2 required positional arguments: 'cell_type_key' and 'markers'
 
-[2026-08-05T14:55:42.586294+00:00] status=failed runtime_s=0.0038
+[2026-09-10T11:32:08.703251+00:00] status=failed runtime_s=0.0018

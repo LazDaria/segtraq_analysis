@@ -6,7 +6,7 @@
   "params": {},
   "status": "failed",
   "error": "TypeError: _SPFacade.neighbor_contamination() missing 2 required positional arguments: 'cell_type_key' and 'markers'",
-  "function_runtime_s": 0.0037525909999658325,
+  "function_runtime_s": 0.0017701430042507127,
   "n_rows": 1,
   "columns": [
     "value"

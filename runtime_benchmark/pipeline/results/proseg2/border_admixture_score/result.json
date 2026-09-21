@@ -8,12 +8,11 @@
   },
   "status": "ok",
   "error": null,
-  "function_runtime_s": 38.55063425004482,
-  "n_rows": 17546,
+  "function_runtime_s": 41.12032145098783,
+  "n_rows": 17838,
   "columns": [
-    "cell_id",
+    "cell",
     "border_admixture_score",
-    "border_admixture_score_ci_low",
-    "border_admixture_score_ci_high"
+    "border_admixture_p_value"
   ]
 }

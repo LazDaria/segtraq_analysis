@@ -13,10 +13,10 @@
   },
   "status": "ok",
   "error": null,
-  "function_runtime_s": 31.646876938058995,
+  "function_runtime_s": 13.863436373998411,
   "n_rows": 17885,
   "columns": [
-    "cell_id",
+    "cell",
     "heterotypic_overlap_area",
     "heterotypic_overlap_fraction"
   ]

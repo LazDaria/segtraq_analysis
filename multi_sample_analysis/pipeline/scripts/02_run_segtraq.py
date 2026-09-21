@@ -52,7 +52,7 @@ st.vl.similarity_top_bottom()
 # RS
 try:
     # we don't have nucleus shapes, so we just compute this one
-    st.rs.border_admixture_score(n_boot=1)
+    st.rs.border_admixture_score()
 except ValueError:
     # there is one sample where we cannot do this with the default parameters
     print(f"Skipping computation of border/center/nhood similarity for {input_path}")

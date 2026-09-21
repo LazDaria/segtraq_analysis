@@ -1,3 +1,3 @@
-[2026-08-05T13:13:14.595856+00:00] sample=proseg2 metric=transcript_density accessor=bl function=transcript_density
-[2026-08-05T13:13:14.596820+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
-[2026-08-05T13:13:18.452489+00:00] status=ok runtime_s=0.1413
+[2026-09-10T11:31:48.551650+00:00] sample=proseg2 metric=transcript_density accessor=bl function=transcript_density
+[2026-09-10T11:31:48.567442+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
+[2026-09-10T11:31:53.039747+00:00] status=ok runtime_s=0.0584

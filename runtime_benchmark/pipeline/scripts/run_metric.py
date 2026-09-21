@@ -50,6 +50,10 @@ st = segtraq.SegTraQ(
     points_background_id=0,
     tables_centroid_x_key="centroid_x",
     tables_centroid_y_key="centroid_y",
+    tables_cell_id_key="cell",
+    points_cell_id_key="assignment",
+    points_gene_key="gene",
+    shapes_cell_id_key="cell",
 )
 
 h5ad = None

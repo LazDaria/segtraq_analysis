@@ -1,3 +1,10 @@
+runtime_benchmark/pipeline/benchmarks/
+runtime_benchmark/pipeline/results/
+runtime_benchmark/pipeline/logs/
+segmentation_method_comparison/segger-src/
+segmentation_method_comparison/segger/
+segmentation_method_comparison/pipeline/rmm_log.txt
+
 # Folder view configuration files
 .DS_Store
 Desktop.ini

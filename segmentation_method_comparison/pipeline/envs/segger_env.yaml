@@ -1,64 +1,76 @@
 name: segger_env
+
+# Linux / WSL2, NVIDIA driver compatible with CUDA 12.1.
+# Keep defaults out: RAPIDS does not support mixing defaults with conda-forge.
 channels:
-  - rapidsai
-  - nvidia
   - conda-forge
+  - nodefaults
 
 dependencies:
   - python=3.11
-  - cuda-version=12.1
-  - numpy=1.26.4
-  - scipy
-  - scikit-image
-  - scikit-learn
-  - pandas=2.2.1
-  - pyarrow=14.0.2
-  - h5py
-  - zarr
-  - anndata
-  - geopandas
-  - shapely
-  - matplotlib
-  - seaborn
-  - numba=0.63.1
-  - llvmlite=0.46.0
-  - tqdm
-  - pyyaml
+  - pip>=24.3
   - git
-  - pip
+  - setuptools
+  - wheel
 
-  # RAPIDS via conda — avoids pypi.nvidia.com entirely
-  - rapidsai::cudf=24.4
-  - rapidsai::cuml=24.4
-  - rapidsai::cuspatial=24.4
-  - rapidsai::cugraph=24.4
-  - rapidsai::rmm=24.4
-
+  # Install the compiled Numba stack with Conda. RAPIDS' pip dependencies then
+  # see matching versions and do not try to uninstall Conda-owned llvmlite
+  # (which has no pip RECORD file).
+  - numpy=2.0.2
+  - numba=0.61.2
+  - llvmlite=0.44.0
+  
+  # Keep the Python/CUDA package graph under one resolver.  In particular,
+  # do not add conda cudf/cuml/cuspatial packages to this environment.
   - pip:
-    - --extra-index-url https://download.pytorch.org/whl/cu121
-    - --find-links https://data.pyg.org/whl/torch-2.5.0+cu121.html
+      - --extra-index-url=https://pypi.nvidia.com
+      - --extra-index-url=https://download.pytorch.org/whl/cu121
+      - --find-links=https://data.pyg.org/whl/torch-2.5.0+cu121.html
 
-    # PyTorch
-    - torch==2.5.0+cu121
-    - torchvision==0.20.0+cu121
+      # A mutually compatible numerical core for RAPIDS 25.04.
+      - scipy==1.14.1
+      - pandas==2.2.3
+      - pyarrow==17.0.0
 
-    # PyG
-    - torch-geometric==2.7.0
-    - torch-scatter==2.1.2
+      # PyTorch / PyG, all built for PyTorch 2.5 and CUDA 12.1.
+      - torch==2.5.0+cu121
+      - torchvision==0.20.0+cu121
+      - torch-geometric==2.7.0
+      # Pin the actual CPython 3.11/Linux wheel. A plain version constraint can
+      # make pip prefer the source archive, whose isolated build cannot import
+      # torch while Snakemake is creating the environment.
+      - torch-scatter @ https://data.pyg.org/whl/torch-2.5.0%2Bcu121/torch_scatter-2.1.2%2Bpt25cu121-cp311-cp311-linux_x86_64.whl
 
-    # CuPy
-    - cupy-cuda12x==13.6.0
+      # RAPIDS CUDA 12 wheels.  Distribution names contain "-cu12", while
+      # their import names remain cudf, cuml, cuspatial, cugraph, and rmm.
+      # 25.04 is intentional: cuspatial-cu12 has no 25.08 pip release for
+      # Python 3.11 on NVIDIA's package index. Keep all RAPIDS packages on
+      # the same release rather than mixing 25.04 cuSpatial with 25.08.
+      - rmm-cu12==25.4.*
+      - cudf-cu12==25.4.*
+      #- cuml-cu12==25.4.* # incompatible with spatialdata
+      - cuspatial-cu12==25.4.*
+      # - cugraph-cu12==25.4.* # incompatible with spatialdata
+      - cupy-cuda12x==13.6.*
 
-    # segger dependencies
-    - attrs
-    - rich
-    - cyclopts
-    - lightning==2.6.1
-    - torchmetrics
-    - scanpy
-    - polars
-    
-    - numpy==1.26.4  # force correct version after conda
-
-    # segger
-    - git+https://github.com/dpeerlab/segger.git  # updated: 2026-08-12
+      # CPU-side Segger dependencies.
+      - scikit-image
+      - scikit-learn
+      - h5py
+      - zarr
+      - anndata
+      - scanpy
+      - geopandas
+      - shapely
+      - matplotlib
+      - seaborn
+      - tqdm
+      - pyyaml
+      - attrs
+      - rich
+      - cyclopts
+      - lightning==2.6.1
+      - torchmetrics
+      - polars
+      - spatialdata==0.7.3
+      - git+https://github.com/dpeerlab/segger.git@feature/spatialdata_export
