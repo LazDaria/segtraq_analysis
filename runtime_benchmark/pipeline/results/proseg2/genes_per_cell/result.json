@@ -6,10 +6,10 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 0.5199712199973874,
-  "n_rows": 16911,
+  "function_runtime_s": 0.3215710879303515,
+  "n_rows": 16914,
   "columns": [
-    "cell_id",
+    "assignment",
     "gene_count"
   ]
 }

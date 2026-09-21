@@ -3,10 +3,15 @@
   "metric": "cluster_connectedness",
   "accessor": "cs",
   "function": "cluster_connectedness",
-  "params": {},
-  "status": "ok",
-  "error": null,
-  "function_runtime_s": 45.68811625591479,
+  "params": {
+    "leiden_kwargs": {
+      "flavor": "igraph",
+      "n_iterations": 2
+    }
+  },
+  "status": "failed",
+  "error": "TypeError: scanpy.tools._leiden.leiden() got multiple values for keyword argument 'n_iterations'",
+  "function_runtime_s": 28.269896480007446,
   "n_rows": 1,
   "columns": [
     "value"

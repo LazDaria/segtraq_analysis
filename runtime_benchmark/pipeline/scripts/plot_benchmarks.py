@@ -15,8 +15,8 @@ outdir.mkdir(parents=True, exist_ok=True)
 # ------------------------------------------------------------------
 
 # User-configurable annotation thresholds
-RUNTIME_THRESHOLD = 60  # seconds
-MEMORY_THRESHOLD = 3000  # MB
+RUNTIME_THRESHOLD = 30  # seconds
+MEMORY_THRESHOLD = 2000  # MB
 
 fig, ax = plt.subplots(figsize=(8, 6))
 

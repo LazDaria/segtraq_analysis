@@ -6,8 +6,8 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 27.775367385940626,
-  "n_rows": 16911,
+  "function_runtime_s": 19.269315666984767,
+  "n_rows": 16913,
   "columns": [
     "num_total_all_genes",
     "num_outside_cell_all_genes",
@@ -16,6 +16,6 @@
     "perc_outside_cell_all_genes",
     "perc_nucleus_all_genes",
     "perc_cytoplasm_all_genes",
-    "cell_id"
+    "assignment"
   ]
 }

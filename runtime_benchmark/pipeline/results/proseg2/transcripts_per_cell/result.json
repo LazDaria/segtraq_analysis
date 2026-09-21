@@ -6,10 +6,10 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 0.12738946499302983,
-  "n_rows": 16911,
+  "function_runtime_s": 0.0907021890161559,
+  "n_rows": 16914,
   "columns": [
-    "cell_id",
+    "assignment",
     "transcript_count"
   ]
 }

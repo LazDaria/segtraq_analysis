@@ -3,10 +3,15 @@
   "metric": "adjusted_rand_index",
   "accessor": "cs",
   "function": "adjusted_rand_index",
-  "params": {},
-  "status": "ok",
-  "error": null,
-  "function_runtime_s": 49.35451685707085,
+  "params": {
+    "leiden_kwargs": {
+      "flavor": "igraph",
+      "n_iterations": 2
+    }
+  },
+  "status": "failed",
+  "error": "TypeError: scanpy.tools._leiden.leiden() got multiple values for keyword argument 'n_iterations'",
+  "function_runtime_s": 24.861831606001942,
   "n_rows": 1,
   "columns": [
     "value"

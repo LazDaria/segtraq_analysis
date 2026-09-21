@@ -6,10 +6,10 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 7.584925924893469,
-  "n_rows": 16724,
+  "function_runtime_s": 8.249284773133695,
+  "n_rows": 16721,
   "columns": [
-    "cell_id",
+    "assignment",
     "skew_dist_to_cell_membrane_all_genes"
   ]
 }

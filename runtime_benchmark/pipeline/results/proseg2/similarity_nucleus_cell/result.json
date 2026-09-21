@@ -6,13 +6,14 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 27.19155083107762,
-  "n_rows": 17881,
+  "function_runtime_s": 40.19599849799124,
+  "n_rows": 17885,
   "columns": [
-    "cell_id",
+    "cell",
     "nucleus_id",
     "iou",
     "nucleus_fraction",
-    "similarity_nucleus_cell"
+    "similarity_nucleus_cell",
+    "similarity_nucleus_cell_p_value"
   ]
 }

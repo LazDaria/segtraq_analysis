@@ -6,10 +6,10 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 6.7231686289887875,
-  "n_rows": 16911,
+  "function_runtime_s": 8.464700751937926,
+  "n_rows": 16913,
   "columns": [
-    "cell_id",
+    "cell",
     "distance_to_cell_membrane_norm_all_genes"
   ]
 }

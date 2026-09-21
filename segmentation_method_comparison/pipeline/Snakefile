@@ -11,12 +11,14 @@ bidcell_path = config["paths"]["bidcell_path"]
 rule all:
     input:
         proseg_path + "/xenium_breast_proseg3.zarr",
-        segger_path + "/segger_anndata.h5ad",
+        # segger_path + "/segger_anndata.h5ad",
         # bidcell_path + "/expr_mat.csv",
-        xenium_path + "segger_output/segger.zarr",
-        proseg_path + "/xenium_breast_proseg3_segtraq.zarr",
-        xenium_path + "xenium_breast_xenium_segtraq.zarr",
-        segger_path + "/xenium_breast_segger_segtraq.zarr"
+        os.path.join(segger_path, ".segger.done"),
+        os.path.join(segger_path, "segger.zarr"),
+        # TODO: uncomment these again when SegTraQ is in a usable state
+        #proseg_path + "/xenium_breast_proseg3_segtraq.zarr",
+        #xenium_path + "xenium_breast_xenium_segtraq.zarr",
+        #segger_path + "/xenium_breast_segger_segtraq.zarr"
 
 rule download_and_unzip_data:
     output:
@@ -45,27 +47,53 @@ rule run_proseg:
                --output-spatialdata {output.zarr}
         """
         
-rule run_segger:
+rule create_xenium_spatialdata:
+    # Builds the sdata.zarr that segger's export step will write into.
+    # Kept outside xenium_path so we don't touch the raw data directory.
     input:
         transcripts = os.path.join(xenium_path, "transcripts.parquet")
     output:
-        # for now this is an anndata object, should switch to spatialdata once they fixed their writer
-        zarr = segger_path + "/segger_anndata.h5ad"
+        sdata = directory(os.path.join(segger_path, "sdata.zarr"))
+    params:
+        input_dir = xenium_path,
+    conda: "envs/spatialdata_io_env.yaml"
+    shell:
+        """
+        python -c "
+import spatialdata_io
+sdata = spatialdata_io.xenium('{params.input_dir}')
+sdata.write('{output.sdata}')
+"
+        """
+
+rule run_segger:
+    input:
+        sdata = os.path.join(segger_path, "sdata.zarr"),
+        transcripts = os.path.join(xenium_path, "transcripts.parquet"),
+    output:
+        segmentation = os.path.join(segger_path, "segger_segmentation.parquet"),
+        done = touch(os.path.join(segger_path, ".segger.done")),
     params:
         input_dir = xenium_path,
         output_dir = segger_path,
-    conda: "envs/segger_env.yaml"
     shell:
         """
-        module load CUDA/12.1.1
-        export LD_LIBRARY_PATH=$CUDA_HOME/lib64:$LD_LIBRARY_PATH
-        export PYTHONNOUSERSITE=1
-        export NUMBA_CUDA_ENABLE_PYNVJITLINK=1
-        mkdir -p {params.output_dir}
+        source $(conda info --base)/etc/profile.d/conda.sh
+        conda activate /g/huber/users/meyerben/.conda/envs/segger-manual
+        
         segger segment \
             -i {params.input_dir} \
             -o {params.output_dir}
-        segger export boundaries -s {params.output_dir}/segger_segmentation.parquet -i {params.input_dir} -o {params.output_dir} --method delaunay
+        """
+        
+rule create_segger_spatialdata:
+    input:
+        segmentation = os.path.join(segger_path, "segger_segmentation.parquet")
+    output:
+        spatialdata = os.path.join(segger_path, "segger.zarr")
+    shell:
+        """
+        pixi run --manifest-path ../segger/pixi.toml -e cuda121 segger export spatialdata -s {input.segmentation} --sdata {output.spatialdata}
         """
 
 rule prepare_dapi_for_bidcell:
@@ -103,56 +131,7 @@ rule prepare_rnaseq_for_bidcell:
         "envs/anndata_env.yaml"
     script:
         "scripts/01_prepare_scrnaseq_for_bidcell.py"
-
-#rule run_bidcell:
-#    input:
-#        bidcell_config = bidcell_config_path,
-#        dapi_tif = os.path.join(xenium_path, "dapi_px.tif"),
-#        transcripts_csv = os.path.join(xenium_path, "transcripts.csv.gz"),
-#        mean_expression = os.path.join(bidcell_path, "sc_reference_5k/sc_breast.csv")
-#    output:
-#        output_path = bidcell_path + "/expr_mat.csv"
-#    params:
-#        scratch_dir = "/scratch/meyerben/bidcell_tmp"
-#    conda:
-#        "envs/bidcell_env.yaml"
-#    shell:
-#        """
-#        export PYTHONNOUSERSITE=1
-#        unset PYTHONPATH
-
-#        # Set up scratch working directory
-#        mkdir -p {params.scratch_dir}
-
-#        # Copy inputs to scratch
-#        cp {input.dapi_tif} {params.scratch_dir}/
-#        cp {input.transcripts_csv} {params.scratch_dir}/
-#        cp -r $(dirname {input.mean_expression}) {params.scratch_dir}/sc_reference_5k
-
-#        # Generate a scratch-adjusted config and run
-#        python scripts/02_run_bidcell.py {input.bidcell_config} {params.scratch_dir}
-
-#        # Copy only the final output back
-#        cp {params.scratch_dir}/expr_mat.csv {output.output_path}
-
-#        # Clean up scratch
-#        rm -rf {params.scratch_dir}
-#        """
-
-# === CONVERT TO SPATIALDATA ===
-rule convert_segger_to_spatialdata:
-    input:
-        anndata = segger_path + "/segger_anndata.h5ad",
-        segger_dir = xenium_path + "segger_output/"
-    output:
-        zarr = directory(xenium_path + "segger_output/segger.zarr")
-    params:
-        xenium_dir = xenium_path
-    conda:
-        "envs/spatialdata_env.yaml"
-    script:
-        "scripts/03_segger_to_spatialdata.py"
-
+        
 
 rule run_segtraq_proseg:
     input:
@@ -185,3 +164,14 @@ rule run_segtraq_segger:
     conda: "envs/segtraq_env.yaml"
     script:
         "scripts/04_run_segtraq_segger.py"
+        
+rule run_segtraq_bidcell:
+    input:
+        # hardcoded because bidcell ran independent of the pipeline
+        bidcell = "/g/huber/projects/CODEX/segtraq/data/20260826_bidcell_xenium_breast/breast_output/bidcell.zarr",
+        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
+    output:
+        zarr = directory(xenium_path + "xenium_breast_bidcell_segtraq.zarr")
+    conda: "envs/segtraq_env.yaml"
+    script:
+        "scripts/04_run_segtraq_bidcell.py"

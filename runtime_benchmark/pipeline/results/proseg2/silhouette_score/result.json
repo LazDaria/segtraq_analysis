@@ -3,10 +3,15 @@
   "metric": "silhouette_score",
   "accessor": "cs",
   "function": "silhouette_score",
-  "params": {},
-  "status": "ok",
-  "error": null,
-  "function_runtime_s": 48.89286350389011,
+  "params": {
+    "leiden_kwargs": {
+      "flavor": "igraph",
+      "n_iterations": 2
+    }
+  },
+  "status": "failed",
+  "error": "TypeError: scanpy.tools._leiden.leiden() got multiple values for keyword argument 'n_iterations'",
+  "function_runtime_s": 27.531934950035065,
   "n_rows": 1,
   "columns": [
     "value"

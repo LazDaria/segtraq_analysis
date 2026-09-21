@@ -6,10 +6,10 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 0.8277575760148466,
-  "n_rows": 16911,
+  "function_runtime_s": 0.4331409000005806,
+  "n_rows": 16914,
   "columns": [
-    "cell_id",
+    "assignment",
     "mean_transcripts_per_gene"
   ]
 }

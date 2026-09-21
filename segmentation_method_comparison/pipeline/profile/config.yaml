@@ -13,10 +13,18 @@ set-resources:
         cpus_per_task: 32
         slurm_partition: bigmem
         runtime: 6000
+    create_xenium_spatialdata:
+        mem_mb: 64000
+        slurm_partition: bigmem
     run_segger:
         mem_mb: 128000
+        slurm_partition: gpu-el8 # htc-gpu-el10  # should be GPU, but none are available atm
+        # slurm_extra: "'--gres=gpu:A100:1'"
+        slurm_extra: "'--gres=gpu:1'"
+    create_segger_spatialdata:
+        mem_mb: 64000
         slurm_partition: gpu-el8
-        slurm_extra: "'--gres=gpu:A100:1'"
+        slurm_extra: "'--gres=gpu:1'"
     prepare_dapi_for_bidcell:
         mem_mb: 64000
         slurm_partition: bigmem

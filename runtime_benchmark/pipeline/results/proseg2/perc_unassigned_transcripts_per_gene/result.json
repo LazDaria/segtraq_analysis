@@ -6,7 +6,7 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 0.4267883358988911,
+  "function_runtime_s": 0.2844382120092632,
   "n_rows": 5095,
   "columns": [
     "total",

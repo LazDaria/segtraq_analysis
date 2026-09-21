@@ -6,10 +6,11 @@
   "params": {},
   "status": "ok",
   "error": null,
-  "function_runtime_s": 12.678914390970021,
+  "function_runtime_s": 12.214162000993383,
   "n_rows": 17885,
   "columns": [
-    "cell_id",
-    "similarity_top_bottom"
+    "cell",
+    "similarity_top_bottom",
+    "similarity_top_bottom_p_value"
   ]
 }

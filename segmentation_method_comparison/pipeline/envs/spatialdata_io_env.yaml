@@ -1,0 +1,13 @@
+name: spatialdata_io_env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - numpy
+      - numba
+      - scanpy
+      - setuptools
+      - spatialdata
+      - spatialdata-io
