@@ -1,4 +1,6 @@
 import segtraq
+segtraq.settings.n_jobs = -1
+
 import spatialdata as sd
 import anndata as ad
 from pathlib import Path
@@ -36,12 +38,10 @@ print("Supervised complete")
 
 # volume
 if "with_3d" in sdata_path.parent.name:
-    st.run_volume(cell_type_key="transferred_cell_type",
-                        vsi_kwargs={"n_workers": 30},
+    st.run_volume(cell_type_key="transferred_cell_type", run_ovrlpy=True,
                         heterotypic_overlap_kwargs={"shapes_key_list": [f"cell_boundaries_z{z}" for z in range(4)]})
 else:
-    st.run_volume(cell_type_key="transferred_cell_type",
-                        vsi_kwargs={"n_workers": 30})
+    st.run_volume(cell_type_key="transferred_cell_type", run_ovrlpy=True)
 print("Volume complete.")
 
 # point statistics

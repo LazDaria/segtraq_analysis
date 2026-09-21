@@ -1,0 +1,12 @@
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - anndata
+  - scanpy
+  - pandas
+  - openpyxl
+  - h5py
+  - scipy
+  - numpy

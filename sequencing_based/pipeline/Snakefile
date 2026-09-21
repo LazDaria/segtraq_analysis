@@ -1,0 +1,211 @@
+configfile: "config.yaml"
+
+wildcard_constraints:
+    dataset="[^/]+",
+    filename="[^/]+",
+    archive_name="[^/]+"
+
+data_path = config["paths"]["data_path"]
+
+visium_datasets = config.get("visium_datasets", {})
+scrna_datasets = config.get("scrna_datasets", {})
+
+ALL_DATASETS = {**visium_datasets, **scrna_datasets}
+DATASET_NAMES = sorted(ALL_DATASETS.keys())
+SCRNA_DATASET = "17k_Ovarian_Cancer_scFFPE"
+
+def is_targz(fn: str) -> bool:
+    return fn.endswith(".tar.gz")
+
+
+def dataset_dir(dataset: str) -> str:
+    return f"{data_path}10x_ovary/{dataset}"
+
+
+def url_for(wc):
+    return ALL_DATASETS[wc.dataset]["urls"][wc.filename]
+
+segtraq_targets = []
+download_targets = []
+extract_done_targets = []
+
+for dataset in visium_datasets:
+    segtraq_targets.extend([
+        directory(
+            data_path
+            + f"10x_ovary/{dataset}/sdata/visium_segtraq.zarr"
+        ),
+        directory(
+            data_path
+            + f"10x_ovary/{dataset}/sdata/proseg_segtraq.zarr"
+        ),
+    ])
+
+
+for ds in DATASET_NAMES:
+    fns = list(ALL_DATASETS[ds]["urls"].keys())
+
+    download_targets += expand(
+        data_path + "10x_ovary/{dataset}/{filename}",
+        dataset=ds,
+        filename=fns,
+    )
+
+    archives = [
+        fn[:-len(".tar.gz")]
+        for fn in fns
+        if fn.endswith(".tar.gz")
+    ]
+
+    extract_done_targets += expand(
+        data_path + "10x_ovary/{dataset}/extracted/{archive_name}.done",
+        dataset=ds,
+        archive_name=archives,
+    )
+
+rule all:
+    input:
+        download_targets,
+        extract_done_targets,
+        segtraq_targets,
+
+
+rule download_file:
+    output:
+        filepath=data_path + "10x_ovary/{dataset}/{filename}"
+    params:
+        url=lambda wc: ALL_DATASETS[wc.dataset]["urls"][wc.filename]
+    shell:
+        r"""
+        mkdir -p "$(dirname {output.filepath})"
+        curl --http1.1 -L --fail --retry 10 --retry-delay 10 \
+             --continue-at - -o {output.filepath} "{params.url}"
+        """
+
+rule extract_targz:
+    input:
+        archive=data_path + "10x_ovary/{dataset}/{archive_name}.tar.gz"
+    output:
+        done=data_path + "10x_ovary/{dataset}/extracted/{archive_name}.done"
+    shell:
+        r"""
+        mkdir -p "$(dirname {output.done})"
+        tar -xvzf {input.archive} -C "$(dirname {input.archive})"
+        touch {output.done}
+        """
+
+rule prepare_reference:
+    input:
+        extracted=(data_path
+            + "10x_ovary/17k_Ovarian_Cancer_scFFPE/extracted/"
+            + "17k_Ovarian_Cancer_scFFPE_count_filtered_feature_bc_matrix.done"),
+        annotation=(data_path
+            + "10x_ovary/17k_Ovarian_Cancer_scFFPE/"
+            + "FLEX_Ovarian_Barcode_Cluster_Annotation.csv"),
+    output:
+        data_path + "10x_ovary/17k_Ovarian_Cancer_scFFPE/reference.h5ad"
+    params:
+        matrix_dir=(
+            data_path
+            + "10x_ovary/17k_Ovarian_Cancer_scFFPE/"
+            + "filtered_feature_bc_matrix"
+        ),
+    conda:
+        "envs/reference.yaml"
+    script:
+        "scripts/prepare_reference.py"
+
+
+rule prepare_visium:
+    input:
+        binned=(data_path + "10x_ovary/{dataset}/extracted/{dataset}_binned_outputs.done"),
+        segmented=(data_path + "10x_ovary/{dataset}/extracted/{dataset}_segmented_outputs.done"),
+        spatial=(data_path + "10x_ovary/{dataset}/extracted/{dataset}_spatial.done"),
+    output:
+        directory(data_path + "10x_ovary/{dataset}/sdata/visium_prepared.zarr")
+    params:
+        dataset_dir=lambda wc: dataset_dir(wc.dataset),
+        crop=config["crop"],
+    conda:
+        "envs/spatial.yaml"
+    script:
+        "scripts/prepare_visium.py"
+
+
+rule run_proseg:
+    input:
+        extracted=(data_path + "10x_ovary/{dataset}/extracted/{dataset}_binned_outputs.done"),
+        barcode_mappings=(data_path + "10x_ovary/{dataset}/{dataset}_barcode_mappings.parquet"),
+    output:
+        directory(data_path + "10x_ovary/{dataset}/sdata/proseg_raw.zarr")
+    threads:
+        32
+    params:
+        binned_outputs=lambda wc: (f"{dataset_dir(wc.dataset)}/binned_outputs")
+    shell:
+        r"""
+        proseg_v3 \
+            --visiumhd \
+            --spaceranger-barcode-mappings {input.barcode_mappings} \
+            --output-spatialdata {output} \
+            --nthreads {threads} \
+            {params.binned_outputs}
+        """
+
+rule prepare_proseg:
+    input:
+        proseg=(data_path + "10x_ovary/{dataset}/sdata/proseg_raw.zarr"),
+        visium=(data_path + "10x_ovary/{dataset}/sdata/visium_prepared.zarr"),
+    output:
+        directory(data_path + "10x_ovary/{dataset}/sdata/proseg_prepared.zarr")
+    params:
+        crop=config["crop"],
+    conda:
+        "envs/spatial.yaml"
+    script:
+        "scripts/prepare_proseg.py"
+
+
+rule prepare_evaluation_data:
+    input:
+        visium=(data_path + "10x_ovary/{dataset}/sdata/visium_prepared.zarr"),
+        proseg=(data_path + "10x_ovary/{dataset}/sdata/proseg_prepared.zarr"),
+    output:
+        visium=directory(data_path + "10x_ovary/{dataset}/sdata/visium_eval.zarr"),
+        proseg=directory(data_path + "10x_ovary/{dataset}/sdata/proseg_eval.zarr"),
+    conda:
+        "envs/spatial.yaml"
+    script:
+        "scripts/prepare_evaluation_data.py"
+
+
+rule run_segtraq_visium:
+    input:
+        sdata=(data_path + "10x_ovary/{dataset}/sdata/visium_eval.zarr"),
+        reference=(data_path + "10x_ovary/17k_Ovarian_Cancer_scFFPE/reference.h5ad"),
+    output:
+        directory(data_path + "10x_ovary/{dataset}/sdata/visium_segtraq.zarr")
+    threads:
+        config["segtraq"]["n_jobs"]
+    params:
+        method="visium",
+    conda:
+        "envs/spatial.yaml"
+    script:
+        "scripts/run_segtraq.py"
+
+
+rule run_segtraq_proseg:
+    input:
+        sdata=(data_path + "10x_ovary/{dataset}/sdata/proseg_eval.zarr"),
+        reference=(data_path + "10x_ovary/17k_Ovarian_Cancer_scFFPE/reference.h5ad"),
+    output:
+        directory(data_path + "10x_ovary/{dataset}/sdata/proseg_segtraq.zarr")
+    threads:
+        config["segtraq"]["n_jobs"]
+    params:
+        method="proseg",
+    conda:
+        "envs/spatial.yaml"
+    script:
+        "scripts/run_segtraq.py"

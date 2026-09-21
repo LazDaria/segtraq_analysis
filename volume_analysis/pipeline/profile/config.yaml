@@ -27,17 +27,17 @@ set-resources:
         slurm_partition: bigmem
         mem_mb: 64000
         cpus_per_task: 32
-    reassign_3d_rescued_to_2d:
-        slurm_partition: bigmem
-        mem_mb: 32000
     project_transcripts_2d:
         slurm_partition: bigmem
         mem_mb: 32000
-    run_segtraq_rescued:
+    project_transcripts_2d_all:
+        slurm_partition: bigmem
+        mem_mb: 32000
+    run_segtraq_projected:
         slurm_partition: bigmem
         mem_mb: 64000
         cpus_per_task: 32
-    run_segtraq_projected:
+    run_segtraq_projected_all:
         slurm_partition: bigmem
         mem_mb: 64000
         cpus_per_task: 32

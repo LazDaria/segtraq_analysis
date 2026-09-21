@@ -1,0 +1,80 @@
+import numpy as np
+import scanpy as sc
+import spatialdata as sd
+import segtraq
+
+
+method = snakemake.params.method
+dataset = snakemake.wildcards.dataset
+
+sdata = sd.read_zarr(snakemake.input.sdata)
+reference = sc.read_h5ad(snakemake.input.reference)
+
+segtraq.settings.n_jobs = snakemake.threads
+
+
+if method == "visium":
+    st = segtraq.SegTraQ(
+        sdata,
+        images_key=f"{dataset}_lowres_image",
+        tables_key="cell_segmentations",
+        tables_cell_id_key="cell_id",
+        tables_area_key=None,
+        tables_centroid_x_key=None,
+        tables_centroid_y_key=None,
+        points_key="transcripts",
+        points_cell_id_key="cell_id",
+        points_background_id="UNASSIGNED",
+        points_x_key="x",
+        points_y_key="y",
+        points_z_key=None,
+        points_gene_key="feature_name",
+        shapes_key=f"{dataset}_cell_segmentations",
+        shapes_cell_id_key="cell_id",
+        nucleus_shapes_key=f"{dataset}_nucleus_segmentations",
+        nucleus_shapes_cell_id_key="cell_id",
+        filter_low_quality_transcripts=False,
+    )
+
+else:
+    st = segtraq.SegTraQ(
+        sdata,
+        images_key="morphology_focus",
+        tables_key="table",
+        tables_cell_id_key="cell",
+        tables_area_key=None,
+        tables_centroid_x_key=None,
+        tables_centroid_y_key=None,
+        points_key="transcripts",
+        points_cell_id_key="assignment",
+        points_background_id=None,
+        points_x_key="x",
+        points_y_key="y",
+        points_z_key=None,
+        points_gene_key="gene",
+        shapes_key="cell_boundaries",
+        shapes_cell_id_key="cell",
+        nucleus_shapes_key="nucleus_boundaries",
+        filter_low_quality_transcripts=False,
+    )
+
+
+st.run_baseline()
+st.run_clustering_stability()
+
+st.run_region_similarity(
+    border_admixture_score_kwargs={
+        #use 0.3 as otherwise border contains too few bins 
+        # # this is specific to sequencing-based data where cells are obtained by expanding nuclear masks
+        "border_fraction_of_radius": 0.3, 
+    }
+)
+
+st.run_supervised(
+    adata_ref=reference,
+    ref_cell_type="transfer_label",
+)
+
+st.run_point_statistics()
+
+st.sdata.write(snakemake.output[0], overwrite=True)
