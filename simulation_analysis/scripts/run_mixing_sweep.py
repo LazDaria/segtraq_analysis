@@ -16,7 +16,7 @@ from STpuppeteer.simulation import (
     make_gene_programs,
 )
 import segtraq
-
+from anndata import AnnData
 
 # ---------------------------------------------------------------------
 # Configuration
@@ -148,13 +148,14 @@ def initialize_segtraq(sdata: sd.SpatialData) -> segtraq.SegTraQ:
 def run_segtraq(
     st: segtraq.SegTraQ,
     markers: dict[str, dict[str, list[str]]],
+    adata_ref: AnnData,
 ) -> None:
     """Run the same SegTraQ modules as in the morphology sweep."""
     st.run_baseline()
     st.run_clustering_stability(purity_kwargs={"resolution": 0.2}, ari_kwargs={"resolution": 0.2},
                                 connectedness_kwargs={"resolution": 0.2}, silhouette_kwargs={"resolution": 0.2})
     st.run_region_similarity()
-    st.run_supervised(cell_type_key=CELLTYPE_KEY, markers=markers)
+    st.run_supervised(cell_type_key=CELLTYPE_KEY, markers=markers, adata_ref=adata_ref, ref_cell_type=CELLTYPE_KEY)
     st.run_point_statistics()
 
 
@@ -162,12 +163,13 @@ def analyze_and_write(
     sdata: sd.SpatialData,
     name: str,
     output_dir: Path,
+    adata_ref: AnnData,
     markers: dict[str, dict[str, list[str]]],
 ) -> tuple[sd.SpatialData, segtraq.SegTraQ]:
     """Run SegTraQ and write the analyzed SpatialData object."""
     ensure_celltypes_in_table(sdata)
     st = initialize_segtraq(sdata)
-    run_segtraq(st, markers=markers)
+    run_segtraq(st, markers=markers, adata_ref=adata_ref)
     st.sdata.write(output_dir / f"{name}.zarr", overwrite=True)
     return st.sdata
 
@@ -545,6 +547,9 @@ def run_sweep(
         name="baseline",
         output_dir=output_dir,
         markers=markers,
+        # segtraq.sp.mutually_exclusive_coexpression_rate() now needs a reference
+        # to compute mutually exclusive candidate pairs
+        adata_ref=baseline_sdata.tables[TABLE_KEY]
     )
 
     print(f"Saved {output_dir / 'baseline.zarr'}")
@@ -577,6 +582,7 @@ def run_sweep(
             name=name,
             output_dir=output_dir,
             markers=markers,
+            adata_ref=baseline_sdata.tables[TABLE_KEY]
         )
 
         print(f"Saved {output_dir / f'{name}.zarr'}")
