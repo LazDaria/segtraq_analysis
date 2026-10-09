@@ -58,23 +58,17 @@ else:
         filter_low_quality_transcripts=False,
     )
 
-
-st.run_baseline()
-st.run_clustering_stability()
-
-st.run_region_similarity(
-    border_admixture_score_kwargs={
-        #use 0.3 as otherwise border contains too few bins 
-        # # this is specific to sequencing-based data where cells are obtained by expanding nuclear masks
-        "border_fraction_of_radius": 0.3, 
-    }
-)
-
-st.run_supervised(
+st.run_all(
     adata_ref=reference,
     ref_cell_type="transfer_label",
+    region_similarity_kwargs={
+        "border_admixture_score_kwargs": {
+            # Use 0.3 as otherwise the border contains too few bins.
+            # This is specific to sequencing-based data where cells are
+            # obtained by expanding nuclear masks.
+            "border_fraction_of_radius": 0.3,
+        }
+    },
 )
-
-st.run_point_statistics()
 
 st.sdata.write(snakemake.output[0], overwrite=True)
