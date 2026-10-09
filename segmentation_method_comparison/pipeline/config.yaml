@@ -1,5 +1,5 @@
 paths:
-    xenium_path: "data/Xenium_Breast_Cancer/"
+    xenium_path: "data/xenium/NSCLC_5k_L1/"
     bidcell_config_path: "data/bidcell_config/bidcell_xenium_config.yaml"
     proseg_path: "data/Xenium_Breast_Cancer/proseg_output"
     segger_path: "data/Xenium_Breast_Cancer/segger_output"

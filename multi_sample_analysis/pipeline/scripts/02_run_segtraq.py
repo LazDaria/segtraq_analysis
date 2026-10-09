@@ -33,37 +33,13 @@ st = segtraq.SegTraQ(sdata, images_key=None, points_cell_id_key='cell_ID', point
                      filter_kwargs=filter_kwargs)
 
 # reading the reference RNAseq dataset
-adata_ref = ad.read_h5ad('../pipeline/data/rna_seq/lund_adenocarcinoma_scrnaseq.h5ad')
+adata_ref = ad.read_h5ad(rna_ref_path)
 # setting the var names to the gene symbols
 adata_ref.var_names = adata_ref.var['gene_symbol'].values
+adata_ref.var_names_make_unique()
 
 # running methods
-# for now excluding methods where we need nuclear masks or transferred labels
-st.run_baseline()
-
-# this fails for some samples
-try:
-    st.run_clustering_stability()
-except:
-    print(f"Skipping computation of clustering stability for {input_path}")
-    
-st.vl.similarity_top_bottom()
-
-# RS
-try:
-    # we don't have nucleus shapes, so we just compute this one
-    st.rs.border_admixture_score()
-except ValueError:
-    # there is one sample where we cannot do this with the default parameters
-    print(f"Skipping computation of border/center/nhood similarity for {input_path}")
-    
-# PS
-st.ps.distance_to_centroid()
-st.ps.distance_to_membrane()
-st.ps.membrane_distance_skewness()
-
-# SP
-st.run_supervised(adata_ref=adata_ref, ref_cell_type="author_cell_type_level_1")
+st.run_all(adata_ref=adata_ref, ref_cell_type="author_cell_type_level_1")
 
 # compute UMAP with scanpy (just for visualization)
 adata = st.sdata.tables['table']
