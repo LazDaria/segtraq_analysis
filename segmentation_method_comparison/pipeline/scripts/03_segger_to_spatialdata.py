@@ -1,179 +1,167 @@
+"""Build a SpatialData store from a Xenium output folder and add segger's results.
+
+The GEO deposit lacks cells.zarr.zip, which current spatialdata-io requires, so the
+Xenium elements are read directly from the parquet / h5 / OME-TIFF files here.
+Works with the newest spatialdata.
+
+Coordinate convention (same as spatialdata-io): points and shapes are stored in
+microns with a micron->pixel Scale to the "global" coordinate system; images are in
+pixels with an Identity transform.
+
+Usage:
+    python segger_to_spatialdata.py <xenium_dir> <segger_export_dir> <out.zarr>
+"""
+import json
+import sys
 from pathlib import Path
+
+import anndata as ad
+import dask.dataframe as dd
+import geopandas as gpd
 import numpy as np
 import pandas as pd
-from scipy.sparse import csr_matrix
-import anndata as ad
-import spatialdata as sd
-import geopandas as gpd
+import pyarrow.parquet as pq
+import scanpy as sc
+from dask_image.imread import imread
+from shapely import GeometryType, from_ragged_array
+from spatialdata import SpatialData
+from spatialdata.models import Image2DModel, PointsModel, ShapesModel, TableModel
+from spatialdata.transformations import Identity, Scale
+
+xenium_dir, export_dir, out_zarr = (Path(p) for p in sys.argv[1:4])
+
+with open(xenium_dir / "experiment.xenium") as f:
+    pixel_size = json.load(f)["pixel_size"]
+to_pixels = Scale([1.0 / pixel_size, 1.0 / pixel_size], axes=("x", "y"))
 
 
-def load_segger(
-    segger_output_dir: Path,
-    xenium_outs_dir: Path,
-    output_path: Path,
-) -> sd.SpatialData:
-    """Build SpatialData from Segger graph neural network outputs.
+def decode(values) -> np.ndarray:
+    """Xenium parquet sometimes stores strings as bytes."""
+    s = pd.Series(values)
+    if len(s) and isinstance(s.iloc[0], bytes):
+        s = s.str.decode("utf-8")
+    return s.astype(str).to_numpy()
 
-    Segger produces ``segger_segmentation.parquet`` (transcript-to-cell
-    assignments keyed by ``row_index``), ``segger_anndata.h5ad`` (count matrix),
-    and ``cell_boundaries.parquet`` (GeoParquet polygons, written by
-    ``runners.segger``'s ``segger export boundaries --method delaunay`` —
-    pruned Delaunay outline rather than plain convex hull, per dpeerlab/segger#70).
-    """
-    seg_df = pd.read_parquet(segger_output_dir / "segger_segmentation.parquet")
-    adata = ad.read_h5ad(segger_output_dir / "segger_anndata.h5ad")
 
-    # Recover coordinates/genes/qv from the exact transcripts file Segger
-    # consumed — prefer the cropped Xenium dir beside the Segger output.
-    cropped_xenium = segger_output_dir / "xenium_cropped"
-    tx_source = cropped_xenium if cropped_xenium.exists() else xenium_outs_dir
-    tx = pd.read_parquet(tx_source / "transcripts.parquet")
+def read_boundaries(path: Path) -> gpd.GeoDataFrame:
+    """Vertex table -> one polygon per contiguous id (label_id if present, else cell_id)."""
+    cols = pq.read_schema(path).names
+    key = "label_id" if "label_id" in cols else "cell_id"
+    t = pd.read_parquet(path, columns=list({key, "cell_id", "vertex_x", "vertex_y"}))
+    ids = t[key].to_numpy()
+    starts = np.flatnonzero(np.r_[True, ids[1:] != ids[:-1]])
+    ends = np.r_[starts[1:], len(t)]
+    # shapely needs C-contiguous float64 coords and int64 offsets; a pandas column
+    # selection gives a Fortran-ordered array, hence the explicit copies
+    coords = np.ascontiguousarray(t[["vertex_x", "vertex_y"]].to_numpy(dtype=np.float64))
+    ring_offsets = np.ascontiguousarray(np.r_[0, ends], dtype=np.int64)
+    geom_offsets = np.arange(len(starts) + 1, dtype=np.int64)
+    geoms = from_ragged_array(GeometryType.POLYGON, coords, offsets=(ring_offsets, geom_offsets))
+    gdf = gpd.GeoDataFrame(
+        {"cell_id": decode(t["cell_id"].to_numpy()[starts])},
+        geometry=geoms,
+        index=decode(ids[starts]),
+    )
+    # repair the occasional self-intersecting outline (buffer(0) keeps Polygon/MultiPolygon)
+    invalid = ~gdf.is_valid
+    if invalid.any():
+        gdf.loc[invalid, "geometry"] = gdf.loc[invalid].geometry.buffer(0)
+    return gdf
 
-    # row_index is a 0-based POSITION into the input file, not the pandas index.
-    cols = ["x_location", "y_location", "feature_name"]
-    if "qv" in tx.columns:
-        cols.append("qv")
-    if "z_location" in tx.columns:
-        cols.append("z_location")
-    tx_coords = tx[cols].copy()
-    tx_coords["row_index"] = range(len(tx_coords))
-    seg_df = seg_df.merge(tx_coords, on="row_index", how="left")
-    if seg_df[["x_location", "y_location"]].isna().all(axis=None):
-        raise ValueError(
-            "Segger row_index did not align with any transcript in "
-            f"{tx_source} — the wrong transcripts file was used."
-        )
-    seg_df = seg_df.rename(columns={
-        "segger_cell_id": "cell_id",
-        "x_location": "x",
-        "y_location": "y",
-        "z_location": "z",
-    })
 
-    # Demote assigned-but-below-threshold transcripts to unassigned: segger's
-    # own outputs (anndata, cell_boundaries export) only count a transcript as
-    # assigned when segger_similarity >= similarity_threshold. Reading
-    # segger_segmentation.parquet raw skips that check, so apply it here to
-    # match segger's own definition of "assigned".
-    if {"segger_similarity", "similarity_threshold"} <= set(seg_df.columns):
-        below_threshold = seg_df["segger_similarity"] < seg_df["similarity_threshold"]
-        seg_df.loc[below_threshold, "cell_id"] = np.nan
-
-    # Segger drops most unassigned transcripts from segger_segmentation.parquet
-    # entirely (rather than null-assigning), which would understate
-    # perc_unassigned_transcripts if not recovered — add back any input
-    # transcript missing from seg_df with a null cell_id.
-    #
-    # `segger export --include-all-transcripts` doesn't help: it only removes
-    # export's threshold filter on already-assigned rows, not this exclusion —
-    # so `segger export transcripts` isn't used here either.
-    assigned_rows = set(seg_df["row_index"].tolist())
-    missing = tx_coords[~tx_coords["row_index"].isin(assigned_rows)].copy()
-    if len(missing):
-        missing = missing.rename(columns={
-            "x_location": "x", "y_location": "y", "z_location": "z",
-        })
-        missing["cell_id"] = np.nan
-        seg_df = pd.concat([seg_df, missing], ignore_index=True)
-
-    # Cell boundaries: segger's own Delaunay-outline export, indexed/columned
-    # by cell_id (str). Cells with <3 unique transcript coords are degenerate
-    # and dropped by segger itself.
-    gdf = gpd.read_parquet(segger_output_dir / "cell_boundaries.parquet")
-    gdf = gdf[gdf.geometry.notna() & ~gdf.geometry.is_empty]
-    gdf.index = gdf["cell_id"].values
-    gdf.index.name = "cell_id"
-
-    # Link AnnData table to cell boundaries via region/instance keys.
-    adata.obs["region"] = "cell_boundaries"
-    adata.obs["cell_id"] = adata.obs.index.astype(str)
-
-    # Lift any per-transcript column constant within a cell (e.g. segger's own
-    # segger_similarity) into obs as cell-level metadata — generic, survives
-    # segger schema changes.
-    assigned = seg_df[seg_df["cell_id"].notna()]
-    exclude = {"x", "y", "z", "feature_name", "row_index", "cell_id", "qv"}
-    candidate_cols = [c for c in assigned.columns if c not in exclude]
-    cell_meta_cols = [
-        c for c in candidate_cols if assigned.groupby("cell_id")[c].nunique(dropna=False).max() == 1
-    ]
-    if cell_meta_cols:
-        cell_meta = assigned.groupby("cell_id")[cell_meta_cols].first()
-        adata.obs = adata.obs.join(cell_meta, on="cell_id")
-
-    # Intersect on cell_id: a cell missing its boundary (or vice versa) can't
-    # be scored by any shape-based metric, so drop the orphan.
-    common_ids = set(adata.obs["cell_id"]) & set(gdf["cell_id"])
-    adata = adata[adata.obs["cell_id"].isin(common_ids)].copy()
-    gdf = gdf[gdf["cell_id"].isin(common_ids)]
-
-    cell_boundaries = ShapesModel.parse(
-        gdf[["geometry", "cell_id"]],
+def read_morphology(xdir: Path):
+    focus_dir = xdir / "morphology_focus"
+    if (focus_dir / "morphology_focus_0000.ome.tif").exists():  # XOA >= 2.0
+        img = imread(focus_dir / "morphology_focus_0000.ome.tif")
+    else:  # XOA 1.x
+        img = imread(xdir / "morphology_focus.ome.tif")
+    if img.ndim == 2:
+        img = img[None]
+    return Image2DModel.parse(
+        img,
+        dims=("c", "y", "x"),
         transformations={"global": Identity()},
-    )
-    table = TableModel.parse(
-        adata, region="cell_boundaries", region_key="region", instance_key="cell_id"
-    )
-
-    # Transcript points (includes cell_id + qv/z where available).
-    point_cols = ["x", "y", "feature_name", "cell_id"]
-    if "qv" in seg_df.columns:
-        point_cols.append("qv")
-    has_z = "z" in seg_df.columns
-    if has_z:
-        point_cols.append("z")
-    points_df = seg_df[point_cols].copy()
-    points_ddf = dd.from_pandas(points_df, npartitions=4)
-    coordinates = {"x": "x", "y": "y"}
-    if has_z:
-        coordinates["z"] = "z"
-    points = PointsModel.parse(
-        points_ddf,
-        coordinates=coordinates,
-        feature_key="feature_name",
-        transformations={"global": Identity()},
+        scale_factors=[2, 2, 2, 2],
+        c_coords=["DAPI"] + [f"stain_{i}" for i in range(1, img.shape[0])],
     )
 
-    # Morphology image + nucleus boundaries are optional; borrow from Xenium
-    # only if cheaply available (DAPI-derived, unaffected by re-assignment).
-    # Without nucleus_boundaries, the nucleus metrics can't run for this method.
-    images = {}
-    shapes = {"cell_boundaries": cell_boundaries}
-    try:
-        import spatialdata_io
-        xenium_sdata = spatialdata_io.xenium(
-            xenium_outs_dir, cells_as_circles=False, cells_labels=False, nucleus_labels=False,
-            morphology_mip=False,
+
+def read_transcripts(path: Path, x="x_location", y="y_location", z="z_location",
+                     feature="feature_name", instance="cell_id"):
+    tx = dd.read_parquet(path)
+    sample = tx[feature].head(1).iloc[0]
+    if isinstance(sample, bytes):
+        tx[feature] = tx[feature].map_partitions(lambda s: s.str.decode("utf-8"), meta=(feature, str))
+    if instance in tx.columns and isinstance(tx[instance].head(1).iloc[0], bytes):
+        tx[instance] = tx[instance].map_partitions(lambda s: s.str.decode("utf-8"), meta=(instance, str))
+    cats = pd.CategoricalDtype(tx[feature].drop_duplicates().compute())
+    tx[feature] = tx[feature].astype(cats)
+    coords = {"x": x, "y": y}
+    if z and z in tx.columns:
+        coords["z"] = z
+    return PointsModel.parse(
+        tx,
+        coordinates=coords,
+        feature_key=feature,
+        instance_key=instance if instance in tx.columns else None,
+        transformations={"global": to_pixels},
+        sort=True,
+    )
+
+
+# ---------------- Xenium (10x default segmentation) ----------------
+cell_bd = read_boundaries(xenium_dir / "cell_boundaries.parquet")
+nuc_bd = read_boundaries(xenium_dir / "nucleus_boundaries.parquet")
+
+adata = sc.read_10x_h5(xenium_dir / "cell_feature_matrix.h5", gex_only=True)
+meta = pd.read_parquet(xenium_dir / "cells.parquet")
+meta["cell_id"] = decode(meta["cell_id"])
+meta = meta.set_index("cell_id", drop=False).loc[adata.obs_names.astype(str)]
+adata.obs = meta.reset_index(drop=True).set_index(adata.obs_names)
+adata.obsm["spatial"] = adata.obs[["x_centroid", "y_centroid"]].to_numpy()
+adata.obs["region"] = pd.Categorical(["cell_boundaries"] * adata.n_obs)
+
+sdata = SpatialData(
+    images={"morphology_focus": read_morphology(xenium_dir)},
+    points={"transcripts": read_transcripts(xenium_dir / "transcripts.parquet")},
+    shapes={
+        "cell_boundaries": ShapesModel.parse(cell_bd, transformations={"global": to_pixels}),
+        "nucleus_boundaries": ShapesModel.parse(nuc_bd, transformations={"global": to_pixels}),
+    },
+    tables={
+        "table": TableModel.parse(
+            adata, region="cell_boundaries", region_key="region", instance_key="cell_id"
         )
-        if "morphology_focus" in xenium_sdata.images:
-            images["morphology_focus"] = xenium_sdata.images["morphology_focus"]
-        if "nucleus_boundaries" in xenium_sdata.shapes:
-            shapes["nucleus_boundaries"] = xenium_sdata.shapes["nucleus_boundaries"]
-            # Adopt Xenium's transform instead of the Identity() used above,
-            # only now that nucleus_boundaries is actually borrowed —
-            # match_nuclei_to_cells hard-asserts T_cells == T_nuclei by object
-            # equality, and Scale/Identity can never compare equal.
-            xenium_transform = get_transformation(xenium_sdata.shapes["cell_boundaries"])
-            set_transformation(cell_boundaries, xenium_transform, to_coordinate_system="global")
-            set_transformation(points, xenium_transform, to_coordinate_system="global")
-    except Exception as exc:  # noqa: BLE001 — both are optional
-        print(f"  segger: morphology image/nucleus boundaries unavailable ({exc})")
+    },
+)
 
-    sdata = sd.SpatialData(
-        **({"images": images} if images else {}),
-        points={"transcripts": points},
-        shapes=shapes,
-        tables={"table": table},
-    )
+# ---------------- segger ----------------
+bd = gpd.read_parquet(export_dir / "cell_boundaries.parquet")
+if "segger_cell_id" in bd.columns:
+    bd = bd.set_index("segger_cell_id")
+bd.index = bd.index.astype(str)
+sdata.shapes["cell_boundaries_segger"] = ShapesModel.parse(
+    bd, transformations={"global": to_pixels}
+)
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    _write_sdata(sdata, output_path)
-    return sdata
+sadata = ad.read_h5ad(export_dir / "adata.h5ad")
+# segger already tags its AnnData with spatialdata metadata; drop it so we can link the
+# table to the boundaries element defined here
+sadata.uns.pop("spatialdata_attrs", None)
+sadata.obs_names = sadata.obs_names.astype(str)
+sadata.obs["region"] = pd.Categorical(["cell_boundaries_segger"] * sadata.n_obs)
+sadata.obs["segger_cell_id"] = sadata.obs_names
+sdata.tables["table_segger"] = TableModel.parse(
+    sadata,
+    region="cell_boundaries_segger",
+    region_key="region",
+    instance_key="segger_cell_id",
+)
 
+sdata.points["transcripts_segger"] = read_transcripts(
+    export_dir / "transcripts.parquet", x="x", y="y", z=None,
+    feature="feature_name", instance="segger_cell_id",
+)
 
-if __name__ == "__main__":
-    load_segger(
-        segger_output_dir=Path(snakemake.input.segger_dir),
-        xenium_outs_dir=Path(snakemake.params.xenium_dir),
-        output_path=Path(snakemake.output.zarr),
-    )
+sdata.write(out_zarr, overwrite=True)
+print(sdata)
