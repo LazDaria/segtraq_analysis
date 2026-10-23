@@ -24,7 +24,7 @@ set-resources:
         slurm_partition: htc-el8
         mem_mb: 256G
     prepare_evaluation_data:
-        slurm_partition: htc-el8
+        slurm_partition: bigmem
         mem_mb: 256G
     run_segtraq_visium:
         slurm_partition: bigmem

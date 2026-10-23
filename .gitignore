@@ -30,6 +30,7 @@ node_modules
 
 # Data
 **/data
+**/segtraq_zarrs
 
 # Snakemake
 .snakemake/

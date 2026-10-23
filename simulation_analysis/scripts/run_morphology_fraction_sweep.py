@@ -673,6 +673,7 @@ def initialize_segtraq(sdata: sd.SpatialData) -> segtraq.SegTraQ:
 def run_segtraq(
     st: segtraq.SegTraQ,
     markers: dict[str, dict[str, list[str]]],
+    adata_ref: ad.AnnData,
 ) -> None:
     """Run the SegTraQ modules used in the morphology simulation."""
     st.run_baseline()
@@ -682,8 +683,11 @@ def run_segtraq(
         )
 
     st.run_supervised(
+        adata_ref=adata_ref,
+        ref_cell_type=CELLTYPE_KEY,
         cell_type_key=CELLTYPE_KEY,
         markers=markers,
+        run_rctd=True
     )
 
     st.run_point_statistics()
@@ -735,6 +739,9 @@ def analyze_all_experiments(
 
     segtraq_dict: dict[str, segtraq.SegTraQ] = {}
 
+    # Preserve the unprocessed baseline as the reference for every experiment.
+    adata_ref = sdata_dict["baseline"].tables[TABLE_KEY].copy()
+
     for name, sdata in sdata_dict.items():
         print(f"Running SegTraQ: {name}")
 
@@ -743,6 +750,7 @@ def analyze_all_experiments(
         run_segtraq(
             st,
             markers=markers,
+            adata_ref=adata_ref,
         )
 
         segtraq_dict[name] = st

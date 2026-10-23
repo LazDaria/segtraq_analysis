@@ -155,7 +155,7 @@ def run_segtraq(
     st.run_clustering_stability(purity_kwargs={"resolution": 0.2}, ari_kwargs={"resolution": 0.2},
                                 connectedness_kwargs={"resolution": 0.2}, silhouette_kwargs={"resolution": 0.2})
     st.run_region_similarity()
-    st.run_supervised(cell_type_key=CELLTYPE_KEY, markers=markers, adata_ref=adata_ref, ref_cell_type=CELLTYPE_KEY)
+    st.run_supervised(cell_type_key=CELLTYPE_KEY, markers=markers, adata_ref=adata_ref, ref_cell_type=CELLTYPE_KEY, run_rctd=True)
     st.run_point_statistics()
 
 
