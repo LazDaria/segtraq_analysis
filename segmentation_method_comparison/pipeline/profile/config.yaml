@@ -19,12 +19,14 @@ set-resources:
     run_segger:
         mem_mb: 128000
         slurm_partition: gpu-el8 # htc-gpu-el10  # should be GPU, but none are available atm
-        # slurm_extra: "'--gres=gpu:A100:1'"
         slurm_extra: "'--gres=gpu:1'"
-    create_segger_spatialdata:
-        mem_mb: 64000
+    export_segger_files:
+        mem_mb: 32000
         slurm_partition: gpu-el8
         slurm_extra: "'--gres=gpu:1'"
+    segger_spatialdata:
+        mem_mb: 64000
+        slurm_partition: bigmem
     prepare_dapi_for_bidcell:
         mem_mb: 64000
         slurm_partition: bigmem

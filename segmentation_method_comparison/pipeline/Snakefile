@@ -1,6 +1,9 @@
 configfile: "config.yaml"
 import os
 
+SAMPLE = "breast_breast_B2_B2"   # sample name as used in the GEO file names
+XENIUM_SW_VERSION = "xenium-2.0.0"   # "xenium-1.9.0" if cell_id in transcripts.parquet is an integer
+
 xenium_path = config["paths"]["xenium_path"]
 xenium_unpacked_path = xenium_path.rstrip("/") + "_unpacked"
 proseg_path = config["paths"]["proseg_path"]
@@ -8,42 +11,74 @@ segger_path = config["paths"]["segger_path"]
 bidcell_config_path = config["paths"]["bidcell_config_path"]
 bidcell_path = config["paths"]["bidcell_path"]
 
+SEGGER_DIR = "tools/segger"
+SEGGER_RUN = f"pixi run --manifest-path {SEGGER_DIR}/pixi.toml -e cuda121"
+SEGGER_ENV_SETUP = f"""
+export PATH="$HOME/.pixi/bin:$PATH"
+NV=$(ls -d {SEGGER_DIR}/.pixi/envs/cuda121/lib/python3.*/site-packages/nvidia)
+SHIM={SEGGER_DIR}/cuda_shim
+mkdir -p $SHIM
+for f in $NV/*/lib/lib*.so.*; do
+    ln -sf "$(realpath "$f")" "$SHIM/$(basename "${{f%%.so.*}}").so"
+done
+export LD_LIBRARY_PATH=$SHIM:$(ls -d $NV/*/lib | tr '\\n' ':')${{LD_LIBRARY_PATH:-}}
+"""
+
 
 rule all:
     input:
-        proseg_path + "/xenium_5k_L1_proseg3.zarr",
-        # segger_path + "/xenium_5k_L1_segger.zarr",
+        proseg_path + f"/xenium_{SAMPLE}_proseg3_segtraq.zarr",
+        segger_path + f"/xenium_{SAMPLE}_segger_segtraq.zarr",
 
 
-rule download_xenium_5k_L1:
+rule download_xenium:
     output:
         directory(xenium_path)
     params:
-        url="https://ftp.ncbi.nlm.nih.gov/geo/series/GSE311nnn/GSE311609/suppl/GSE311609_RAW.tar"
+        url="https://ftp.ncbi.nlm.nih.gov/geo/series/GSE311nnn/GSE311609/suppl/GSE311609_RAW.tar",
+        pattern=f"*_{SAMPLE}_*"
     shell:
         """
         mkdir -p data {output}
         wget -c -O data/GSE311609_RAW.tar {params.url}
-        tar -xf data/GSE311609_RAW.tar -C {output} --wildcards '*_5k_L1_*'
+        tar -xf data/GSE311609_RAW.tar -C {output} --wildcards '{params.pattern}'
         """
 
 
-rule unpack_xenium_5k_L1:
+rule unpack_xenium:
     input:
         xenium_path
     output:
         directory(xenium_unpacked_path)
+    params:
+        prefix=f"_{SAMPLE}_"
     shell:
         """
         mkdir -p {output}/morphology_focus
         for f in {input}/*; do
-            name=$(basename "$f" | sed -E 's/^GSM[0-9]+_NSCLC_5k_L1_L1_//')
+            name=$(basename "$f" | sed -E 's/^GSM[0-9]+{params.prefix}//')
             case "$name" in
                 *.gz) gunzip -c "$f" > "{output}/${{name%.gz}}" ;;
                 *)    cp "$f" "{output}/$name" ;;
             esac
         done
-        mv {output}/morphology_focus_*.ome.tif {output}/morphology_focus/
+        if ls {output}/morphology_focus_*.ome.tif >/dev/null 2>&1; then
+            mv {output}/morphology_focus_*.ome.tif {output}/morphology_focus/
+        fi
+        """
+        
+        
+rule spoof_experiment_xenium:
+    input:
+        xenium_unpacked_path
+    output:
+        touch(xenium_unpacked_path + "_experiment.done")
+    params:
+        version=XENIUM_SW_VERSION
+    shell:
+        """
+        printf '{{"analysis_sw_version": "%s", "pixel_size": 0.2125}}\\n' "{params.version}" \
+            > {input}/experiment.xenium
         """
 
 
@@ -51,8 +86,8 @@ rule run_proseg:
     input:
         xenium = xenium_unpacked_path
     output:
-        zarr = directory(proseg_path + "/xenium_5k_L1_proseg3.zarr"),
-        polygons = proseg_path + "/cell-polygons-layers.geojson.gz"
+        zarr = directory(proseg_path + f"/xenium_{SAMPLE}_proseg3.zarr"),
+        polygons = proseg_path + f"/{SAMPLE}_cell-polygons-layers.geojson.gz"
     shell:
         """
         mkdir -p $(dirname {output.zarr})
@@ -62,56 +97,95 @@ rule run_proseg:
                --output-spatialdata {output.zarr}
         """
         
-        
-# TODO: EVERYTHING BELOW HERE IS OUTDATED!!! =====================================
-rule create_xenium_spatialdata:
-    # Builds the sdata.zarr that segger's export step will write into.
-    # Kept outside xenium_path so we don't touch the raw data directory.
-    input:
-        transcripts = os.path.join(xenium_path, "transcripts.parquet")
+rule install_segger:
     output:
-        sdata = directory(os.path.join(segger_path, "sdata.zarr"))
+        touch(os.path.join(SEGGER_DIR, ".installed"))
     params:
-        input_dir = xenium_path,
-    conda: "envs/spatialdata_io_env.yaml"
+        dir=SEGGER_DIR
     shell:
         """
-        python -c "
-import spatialdata_io
-sdata = spatialdata_io.xenium('{params.input_dir}')
-sdata.write('{output.sdata}')
-"
+        if ! command -v pixi >/dev/null 2>&1; then
+            curl -fsSL https://pixi.sh/install.sh | sh
+        fi
+        export PATH="$HOME/.pixi/bin:$PATH"
+        if [ ! -d {params.dir}/.git ]; then
+            git clone https://github.com/dpeerlab/segger.git {params.dir}
+        fi
+        cd {params.dir} && pixi install -e cuda121
         """
+
 
 rule run_segger:
     input:
-        sdata = os.path.join(segger_path, "sdata.zarr"),
-        transcripts = os.path.join(xenium_path, "transcripts.parquet"),
+        xenium = xenium_unpacked_path,
+        spoofed = rules.spoof_experiment_xenium.output,
+        installed = rules.install_segger.output
     output:
-        segmentation = os.path.join(segger_path, "segger_segmentation.parquet"),
-        done = touch(os.path.join(segger_path, ".segger.done")),
+        seg = segger_path + f"/{SAMPLE}/segger_segmentation.parquet"
     params:
-        input_dir = xenium_path,
-        output_dir = segger_path,
+        setup=SEGGER_ENV_SETUP,
+        run=SEGGER_RUN
     shell:
         """
-        source $(conda info --base)/etc/profile.d/conda.sh
-        conda activate /g/huber/users/meyerben/.conda/envs/segger-manual
-        
-        segger segment \
-            -i {params.input_dir} \
-            -o {params.output_dir}
+        {params.setup}
+        {params.run} segger segment -i {input.xenium} -o $(dirname {output.seg})
         """
-        
-rule create_segger_spatialdata:
+
+
+rule export_segger_files:
     input:
-        segmentation = os.path.join(segger_path, "segger_segmentation.parquet")
+        seg = rules.run_segger.output.seg,
+        installed = rules.install_segger.output
     output:
-        spatialdata = os.path.join(segger_path, "segger.zarr")
+        directory(segger_path + f"/{SAMPLE}/export")
+    params:
+        setup=SEGGER_ENV_SETUP,
+        run=SEGGER_RUN
     shell:
         """
-        pixi run --manifest-path ../segger/pixi.toml -e cuda121 segger export spatialdata -s {input.segmentation} --sdata {output.spatialdata}
+        {params.setup}
+        {params.run} segger export anndata boundaries transcripts -s {input.seg} -o {output}
         """
+
+
+rule segger_spatialdata:
+    input:
+        export = rules.export_segger_files.output,
+        xenium = xenium_unpacked_path,
+        spoofed = rules.spoof_experiment_xenium.output
+    output:
+        zarr = directory(segger_path + f"/xenium_{SAMPLE}_segger.zarr")
+    shell:
+        """
+        export PATH="$HOME/.pixi/bin:$PATH"
+        pixi exec --spec spatialdata-io \
+            python scripts/03_segger_to_spatialdata.py {input.xenium} {input.export} {output.zarr}
+        """
+        
+        
+rule run_segtraq_proseg:
+    input:
+        zarr = proseg_path + f"/xenium_{SAMPLE}_proseg3.zarr",
+        polygons = proseg_path + f"/{SAMPLE}_cell-polygons-layers.geojson.gz",
+        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
+    output:
+        zarr = directory(proseg_path + f"/xenium_{SAMPLE}_proseg3_segtraq.zarr")
+    conda: "envs/segtraq_env.yaml"
+    script:
+        "scripts/04_run_segtraq_proseg3.py"
+        
+rule run_segtraq_segger:
+    input:
+        zarr = segger_path + f"/xenium_{SAMPLE}_segger.zarr",
+        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
+    output:
+        zarr = directory(segger_path + f"/xenium_{SAMPLE}_segger_segtraq.zarr")
+    conda: "envs/segtraq_env.yaml"
+    script:
+        "scripts/04_run_segtraq_segger.py"
+        
+        
+# TODO: EVERYTHING BELOW HERE IS OUTDATED!!! =====================================
 
 rule prepare_dapi_for_bidcell:
     input:
@@ -150,17 +224,17 @@ rule prepare_rnaseq_for_bidcell:
         "scripts/01_prepare_scrnaseq_for_bidcell.py"
         
 
-rule run_segtraq_proseg:
-    input:
-        xenium = xenium_path,
-        zarr = proseg_path + "/xenium_breast_proseg3.zarr",
-        polygons = proseg_path + "/cell-polygons-layers.geojson.gz",
-        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
-    output:
-        zarr = directory(proseg_path + "/xenium_breast_proseg3_segtraq.zarr")
-    conda: "envs/segtraq_env.yaml"
-    script:
-        "scripts/04_run_segtraq_proseg3.py"
+#rule run_segtraq_proseg:
+#    input:
+#        xenium = xenium_path,
+#        zarr = proseg_path + "/xenium_breast_proseg3.zarr",
+#        polygons = proseg_path + "/cell-polygons-layers.geojson.gz",
+#        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
+#    output:
+#        zarr = directory(proseg_path + "/xenium_breast_proseg3_segtraq.zarr")
+#    conda: "envs/segtraq_env.yaml"
+#    script:
+#        "scripts/04_run_segtraq_proseg3.py"
         
 rule run_segtraq_xenium:
     input:
@@ -172,15 +246,15 @@ rule run_segtraq_xenium:
     script:
         "scripts/04_run_segtraq_xenium.py"
         
-rule run_segtraq_segger:
-    input:
-        zarr = segger_path + "/segger.zarr",
-        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
-    output:
-        zarr = directory(segger_path + "/xenium_breast_segger_segtraq.zarr")
-    conda: "envs/segtraq_env.yaml"
-    script:
-        "scripts/04_run_segtraq_segger.py"
+#rule run_segtraq_segger:
+#    input:
+#        zarr = segger_path + "/segger.zarr",
+#        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
+#    output:
+#        zarr = directory(segger_path + "/xenium_breast_segger_segtraq.zarr")
+#    conda: "envs/segtraq_env.yaml"
+#    script:
+#        "scripts/04_run_segtraq_segger.py"
         
 rule run_segtraq_bidcell:
     input:

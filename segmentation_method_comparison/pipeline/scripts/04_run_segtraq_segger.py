@@ -2,31 +2,28 @@ import spatialdata as sd
 import segtraq
 import anndata as ad
 import scanpy as sc
+import pandas as pd
 
 sdata = sd.read_zarr(snakemake.input.zarr)
 
 st = segtraq.SegTraQ(sdata,
-                     shapes_cell_id_key="segger_cell_id",
-                     tables_cell_id_key="segger_cell_id",
+                     shapes_cell_id_key="cell_id",
+                     tables_cell_id_key="cell_id",
                      tables_area_key=None)
 
 # Load scRNA-seq data
 adata_ref = ad.read_h5ad(snakemake.input.adata)
 
-st.run_baseline()
-st.run_clustering_stability()
-st.run_region_similarity()
-st.run_point_statistics()
-st.run_supervised(
+st.run_all(
     adata_ref=adata_ref,
     ref_cell_type="celltype_major",
     ref_raw_counts_layer="raw"
 )
-st.run_volume(
-    adata_ref=adata_ref,
-    ref_cell_type="celltype_major",
-    ref_raw_counts_layer="raw"
-)
+#st.run_volume(
+#    adata_ref=adata_ref,
+#    ref_cell_type="celltype_major",
+#    ref_raw_counts_layer="raw"
+#)
 
 # compute UMAP with scanpy (just for visualization)
 adata = st.sdata.tables['table']
@@ -38,4 +35,16 @@ sc.pp.neighbors(adata)
 sc.tl.umap(adata)
 st.sdata.tables['table'] = adata
 
-sdata.write(snakemake.output.zarr)
+def denullify_strings(adata):
+    for df_name in ("obs", "var"):
+        df = getattr(adata, df_name)
+        if isinstance(df.index.dtype, pd.StringDtype):
+            df.index = df.index.astype(object)
+        for col in df.columns:
+            if isinstance(df[col].dtype, pd.StringDtype):
+                df[col] = df[col].astype(object)
+
+for name, tbl in st.sdata.tables.items():
+    denullify_strings(tbl)
+
+st.sdata.write(snakemake.output.zarr)
