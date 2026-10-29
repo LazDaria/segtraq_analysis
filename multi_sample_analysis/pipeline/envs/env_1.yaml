@@ -7,5 +7,5 @@ dependencies:
   - pip
   - pip:
     - coverage==7.13.4
-    - spatialdata==0.7.2
-    - spatialdata-io==0.6.0
+    - spatialdata==0.8.0
+    - spatialdata-io==0.7.1

@@ -1,5 +1,5 @@
 __use_yte__: true
-slurm: true
+executor: slurm
 jobs: 64
 latency-wait: 60
 use-conda: true
@@ -13,5 +13,6 @@ set-resources:
         mem_mb: 32000
     run_segtraq:
         slurm_partition: bigmem
+        cpus_per_task: 32
         mem_mb: 32000
         runtime: 720

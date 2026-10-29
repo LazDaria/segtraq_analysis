@@ -69,6 +69,9 @@ st.run_all(
             "border_fraction_of_radius": 0.3,
         }
     },
+    supervised_kwargs={
+        "run_rctd": True
+    }
 )
 
 st.sdata.write(snakemake.output[0], overwrite=True)
