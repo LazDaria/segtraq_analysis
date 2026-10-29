@@ -36,7 +36,7 @@ rule all:
     input:
         expand(data_path + "data_from_geo/{filename}", filename=[f.replace(".gz", "") for f in geo_urls.keys()]),
         get_fovs,
-        data_path + "rna_seq/lund_adenocarcinoma_scrnaseq.h5ad",
+        data_path + "rna_seq/lung_adenocarcinoma_scrnaseq.h5ad",
         get_segtraq_outputs
 
 rule download_and_unzip:
@@ -53,12 +53,16 @@ rule download_and_unzip:
         
 checkpoint fov_splitting:
     input:
-        cosmx_path = data_path + "data_from_geo/"
+        geo_files=expand(
+            data_path + "data_from_geo/{filename}",
+            filename=[f.removesuffix(".gz") for f in geo_urls],
+        )
     output:
-        zarr_dir = directory(data_path + "fov_zarrs"),
-        fov_list = data_path + "fov_zarrs/fov_list.txt"
+        zarr_dir=directory(data_path + "fov_zarrs"),
+        fov_list=data_path + "fov_zarrs/fov_list.txt"
     params:
-        dataset_id = "GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
+        cosmx_path=data_path + "data_from_geo/",
+        dataset_id="GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
     conda:
         "envs/env_1.yaml"
     script:
