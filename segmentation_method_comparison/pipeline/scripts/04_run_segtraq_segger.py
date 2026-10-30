@@ -7,9 +7,16 @@ import pandas as pd
 sdata = sd.read_zarr(snakemake.input.zarr)
 
 st = segtraq.SegTraQ(sdata,
-                     shapes_cell_id_key="cell_id",
-                     tables_cell_id_key="cell_id",
-                     tables_area_key=None)
+                     points_key='transcripts_segger',
+                     shapes_key='cell_boundaries_segger',
+                     tables_key='table_segger',
+                     points_cell_id_key='segger_cell_id',
+                     points_z_key=None,
+                     points_background_id=None,
+                     tables_area_key=None,
+                     tables_centroid_x_key=None,
+                     tables_centroid_y_key=None,
+                     points_qv_key=None)
 
 # Load scRNA-seq data
 adata_ref = ad.read_h5ad(snakemake.input.adata)
@@ -19,11 +26,6 @@ st.run_all(
     ref_cell_type="celltype_major",
     ref_raw_counts_layer="raw"
 )
-#st.run_volume(
-#    adata_ref=adata_ref,
-#    ref_cell_type="celltype_major",
-#    ref_raw_counts_layer="raw"
-#)
 
 # compute UMAP with scanpy (just for visualization)
 adata = st.sdata.tables['table']

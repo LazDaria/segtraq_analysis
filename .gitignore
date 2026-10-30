@@ -4,6 +4,11 @@ runtime_benchmark/pipeline/logs/
 segmentation_method_comparison/segger-src/
 segmentation_method_comparison/segger/
 segmentation_method_comparison/pipeline/rmm_log.txt
+volume_analysis/notebooks/figures/
+multi_sample_analysis/notebooks/lung_adenocarcinoma_scrnaseq_subset.h5ad
+multi_sample_analysis/notebooks/main_supp_fov_table.csv
+multi_sample_analysis/notebooks/tma_architecture.csv
+segmentation_method_comparison/pipeline/tools/
 
 # Folder view configuration files
 .DS_Store
