@@ -91,6 +91,7 @@ st.run_all(
     adata_ref=adata_ref,
     ref_cell_type="celltype_major",
     ref_raw_counts_layer="raw",
+    supervised_kwargs={"run_rctd": True}
 )
 
 # compute UMAP with scanpy (just for visualization)
