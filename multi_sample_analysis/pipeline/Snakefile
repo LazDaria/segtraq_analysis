@@ -22,11 +22,7 @@ def get_segtraq_outputs(wildcards):
 rule all:
     input:
         expand(data_path + "data_from_geo/{filename}", filename=[f.replace(".gz", "") for f in geo_urls.keys()]),
-<<<<<<< HEAD
         data_path + "fov_metadata/fov_bounds.csv",
-=======
-        get_fovs,
->>>>>>> origin/main
         data_path + "rna_seq/lung_adenocarcinoma_scrnaseq.h5ad",
         get_segtraq_outputs
 
@@ -51,7 +47,6 @@ checkpoint fov_splitting:
             filename=[f.removesuffix(".gz") for f in geo_urls],
         )
     output:
-<<<<<<< HEAD
         zarr_dir = directory(data_path + "fov_zarrs"),
         # kept outside the directory() output: Snakemake does not allow
         # an output file to be nested inside another directory output
@@ -59,13 +54,6 @@ checkpoint fov_splitting:
         fov_bounds = data_path + "fov_metadata/fov_bounds.csv"
     params:
         dataset_id = DATASET_ID
-=======
-        zarr_dir=directory(data_path + "fov_zarrs"),
-        fov_list=data_path + "fov_zarrs/fov_list.txt"
-    params:
-        cosmx_path=data_path + "data_from_geo/",
-        dataset_id="GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
->>>>>>> origin/main
     conda:
         "envs/env_1.yaml"
     script:

@@ -36,21 +36,9 @@ st = segtraq.SegTraQ(sdata, images_key=None, points_cell_id_key='cell_ID', point
 
 # reading the reference RNAseq dataset
 adata_ref = ad.read_h5ad(rna_ref_path)
-<<<<<<< HEAD
-sym = adata_ref.var['gene_symbol'].astype(object)
-# drop genes with NA symbol
-keep = sym.notna() & (sym.astype(str).str.len() > 0)
-adata_ref = adata_ref[:, keep.values].copy()
-adata_ref.var_names = sym[keep].astype(str).values
-adata_ref.var_names_make_unique()
-
-# running methods
-st.run_all(adata_ref=adata_ref, ref_cell_type="author_cell_type_level_1", supervised_kwargs={"run_rctd": True})
-=======
 
 # running methods
 st.run_all(adata_ref=adata_ref, ref_cell_type="author_cell_type_level_1", ref_gene_key="gene_symbol", supervised_kwargs={"run_rctd":True})
->>>>>>> origin/main
 
 # compute UMAP with scanpy (just for visualization)
 adata = st.sdata.tables['table']
