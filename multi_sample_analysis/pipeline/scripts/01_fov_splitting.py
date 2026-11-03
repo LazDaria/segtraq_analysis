@@ -171,7 +171,11 @@ def cosmx(
     obs[CosmxKeys.INSTANCE_KEY] = obs.index.astype(np.int64)
     obs.rename_axis(None, inplace=True)
     obs.index = (
+<<<<<<< HEAD
         obs.index.astype(str)
+=======
+    obs.index.astype(str)
+>>>>>>> origin/main
         .str.cat(obs[CosmxKeys.FOV].values, sep="_")
         .astype(object)
     )
@@ -277,8 +281,12 @@ def cosmx(
     sdata = SpatialData(shapes=shapes, points=points, tables={"table": table})
     return _set_reader_metadata(sdata, "cosmx")
 
+<<<<<<< HEAD
 
 cosmx_path = snakemake.input.cosmx_path
+=======
+cosmx_path = snakemake.params.cosmx_path
+>>>>>>> origin/main
 dataset_id = snakemake.params.dataset_id
 zarr_dir = snakemake.output.zarr_dir
 fov_list_file = snakemake.output.fov_list

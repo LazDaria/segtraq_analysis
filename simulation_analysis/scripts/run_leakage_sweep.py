@@ -202,7 +202,7 @@ def markers_from_sim(var: pd.DataFrame) -> dict[str, dict[str, list[str]]]:
     return markers
 
 
-def run_segtraq(sdata, markers):
+def run_segtraq(sdata, adata_ref, markers):
     st = segtraq.SegTraQ(
         sdata,
         images_key=None,
@@ -223,23 +223,28 @@ def run_segtraq(sdata, markers):
 
     st.run_baseline()
     st.run_clustering_stability(
+        adata_ref=adata_ref,
+        ref_cell_type=CELLTYPE_KEY,
         purity_kwargs={"resolution": 0.05},
         ari_kwargs={"resolution": 0.05},
-        connectedness_kwargs={"resolution": 0.05},
-        silhouette_kwargs={"resolution": 0.05},
     )
     st.run_region_similarity(     
         similarity_nucleus_cell_kwargs={"n_permutations": 1000},
         similarity_nucleus_cytoplasm_kwargs={"n_permutations": 1000},
         border_admixture_score_kwargs={"n_permutations": 1000}
         )
-    st.run_supervised(cell_type_key=CELLTYPE_KEY, markers=markers)
+    st.run_supervised(
+        adata_ref=adata_ref,
+        ref_cell_type=CELLTYPE_KEY,
+        markers=markers,
+        run_rctd=True
+    )
     st.run_point_statistics()
 
     return st
 
 
-def simulate_leakage(leakage, output_dir: Path, seed=SEED):
+def simulate_leakage(leakage, output_dir: Path, seed=SEED, adata_ref=None):
     activation_matrix = np.array([[2.1, 0.0, 0.5], 
                                   [0.0, 0.7, 0.5]])
     
@@ -288,12 +293,18 @@ def simulate_leakage(leakage, output_dir: Path, seed=SEED):
     sdata = pseudo_segmentation(sdata)
     sdata = annotate_sender_neighbors(sdata)
 
+    # Preserve raw baseline counts before SegTraQ processes the object.
+    if adata_ref is None:
+        if not np.isclose(leakage, 0.0):
+            raise ValueError("Run leakage 0.0 first to create the reference.")
+        adata_ref = sdata.tables[TABLE_KEY].copy()
+
     markers = markers_from_sim(sdata.tables[TABLE_KEY].var)
-    st = run_segtraq(sdata, markers)
+    st = run_segtraq(sdata, adata_ref, markers)
 
     output_path = output_dir / f"sdata_leakage_{leakage:.1f}.zarr"
     st.sdata.write(output_path, overwrite=True)
-    return st
+    return st, adata_ref
 
 
 def main():
@@ -304,9 +315,16 @@ def main():
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
+    adata_ref = None
+
     for leakage in LEAKAGE_VALUES:
         print(f"\nLeakage = {leakage:.1f}")
-        simulate_leakage(leakage, args.output_dir, seed=args.seed)
+        st, adata_ref = simulate_leakage(
+            leakage,
+            args.output_dir,
+            seed=args.seed,
+            adata_ref=adata_ref,
+        )
 
 
 if __name__ == "__main__":

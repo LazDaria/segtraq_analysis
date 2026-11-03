@@ -1,0 +1,14 @@
+name: env_1
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pandas
+  - pyarrow
+  - numpy
+  - opencv
+  - tifffile
+  - ruamel.yaml
+  - imagecodecs
+  - scikit-image
+  - tqdm

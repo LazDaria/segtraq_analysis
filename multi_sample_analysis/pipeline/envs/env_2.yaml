@@ -10,5 +10,10 @@ dependencies:
     - spatialdata==0.8.0
     - scanpy==1.12.3
     - leidenalg
+<<<<<<< HEAD
     - rctd-py==0.4.0
     - git+https://github.com/LazDaria/SegTraQ  # last updated: 27-10-2026
+=======
+    #- git+https://github.com/LazDaria/SegTraQ  # last updated: 09-10-2026
+    - -e /home/lazic/src/SegTraQ[rctd]
+>>>>>>> origin/main

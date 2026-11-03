@@ -10,4 +10,4 @@ dependencies:
     - spatialdata-io==0.7.1
     - scanpy==1.12.1
     - leidenalg
-    - -e /home/lazic/src/SegTraQ
+    - -e /home/lazic/src/SegTraQ[rctd]
