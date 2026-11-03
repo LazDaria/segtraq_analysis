@@ -1,38 +1,21 @@
-from spatialdata_io import xenium as read_xenium
+import spatialdata as sd
 import segtraq
-import dask.array as da
 import anndata as ad
 import scanpy as sc
+import pandas as pd
 
-sdata = read_xenium(snakemake.input.xenium, cells_as_circles=False, cells_labels=False, nucleus_labels=False, morphology_mip=False)
+sdata = sd.read_zarr(snakemake.input.zarr)
 
-sdata.shapes['cell_boundaries'].index.name = 'cell_id'
-sdata.shapes['nucleus_boundaries'].index.name = 'cell_id'
-
-st = segtraq.SegTraQ(
-    sdata,
-    tables_centroid_x_key=None,
-    tables_centroid_y_key=None,
-    shapes_cell_id_key='cell_id',
-    points_background_id="UNASSIGNED",
-)
+st = segtraq.SegTraQ(sdata)
 
 # Load scRNA-seq data
 adata_ref = ad.read_h5ad(snakemake.input.adata)
 
-st.run_baseline()
-st.run_clustering_stability()
-st.run_region_similarity()
-st.run_point_statistics()
-st.run_supervised(
+st.run_all(
     adata_ref=adata_ref,
     ref_cell_type="celltype_major",
-    ref_raw_counts_layer="raw"
-)
-st.run_volume(
-    adata_ref=adata_ref,
-    ref_cell_type="celltype_major",
-    ref_raw_counts_layer="raw"
+    ref_raw_counts_layer="raw",
+    supervised_kwargs={"run_rctd": True}
 )
 
 # compute UMAP with scanpy (just for visualization)
@@ -44,5 +27,17 @@ sc.tl.pca(adata)
 sc.pp.neighbors(adata)
 sc.tl.umap(adata)
 st.sdata.tables['table'] = adata
+
+def denullify_strings(adata):
+    for df_name in ("obs", "var"):
+        df = getattr(adata, df_name)
+        if isinstance(df.index.dtype, pd.StringDtype):
+            df.index = df.index.astype(object)
+        for col in df.columns:
+            if isinstance(df[col].dtype, pd.StringDtype):
+                df[col] = df[col].astype(object)
+
+for name, tbl in st.sdata.tables.items():
+    denullify_strings(tbl)
 
 st.sdata.write(snakemake.output.zarr)

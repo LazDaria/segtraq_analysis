@@ -6,6 +6,7 @@ XENIUM_SW_VERSION = "xenium-2.0.0"   # "xenium-1.9.0" if cell_id in transcripts.
 
 xenium_path = config["paths"]["xenium_path"]
 xenium_unpacked_path = xenium_path.rstrip("/") + "_unpacked"
+xenium_sdata_path = config["paths"]["xenium_sdata_path"]
 proseg_path = config["paths"]["proseg_path"]
 segger_path = config["paths"]["segger_path"]
 bidcell_config_path = config["paths"]["bidcell_config_path"]
@@ -29,6 +30,7 @@ rule all:
     input:
         proseg_path + f"/xenium_{SAMPLE}_proseg3_segtraq.zarr",
         segger_path + f"/xenium_{SAMPLE}_segger_segtraq.zarr",
+        xenium_sdata_path + f"/xenium_{SAMPLE}_xenium_segtraq.zarr"
 
 
 rule download_xenium:
@@ -162,6 +164,15 @@ rule segger_spatialdata:
             python scripts/03_segger_to_spatialdata.py {input.xenium} {input.export} {output.zarr}
         """
         
+rule xenium_spatialdata:
+    input:
+        xenium = xenium_unpacked_path,
+        spoofed = rules.spoof_experiment_xenium.output
+    output:
+        zarr = directory(xenium_sdata_path + f"/xenium_{SAMPLE}_xenium_seg.zarr")
+    conda: "envs/spatialdata_io_env.yaml"
+    script:
+        "scripts/03_xenium_to_spatialdata.py"
         
 rule run_segtraq_proseg:
     input:
@@ -184,6 +195,15 @@ rule run_segtraq_segger:
     script:
         "scripts/04_run_segtraq_segger.py"
         
+rule run_segtraq_xenium:
+    input:
+        zarr = xenium_sdata_path + f"/xenium_{SAMPLE}_xenium_seg.zarr",
+        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
+    output:
+        zarr = directory(xenium_sdata_path + "/xenium_{SAMPLE}_xenium_segtraq.zarr")
+    conda: "envs/segtraq_env.yaml"
+    script:
+        "scripts/04_run_segtraq_xenium.py"
         
 # TODO: EVERYTHING BELOW HERE IS OUTDATED!!! =====================================
 
@@ -223,38 +243,6 @@ rule prepare_rnaseq_for_bidcell:
     script:
         "scripts/01_prepare_scrnaseq_for_bidcell.py"
         
-
-#rule run_segtraq_proseg:
-#    input:
-#        xenium = xenium_path,
-#        zarr = proseg_path + "/xenium_breast_proseg3.zarr",
-#        polygons = proseg_path + "/cell-polygons-layers.geojson.gz",
-#        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
-#    output:
-#        zarr = directory(proseg_path + "/xenium_breast_proseg3_segtraq.zarr")
-#    conda: "envs/segtraq_env.yaml"
-#    script:
-#        "scripts/04_run_segtraq_proseg3.py"
-        
-rule run_segtraq_xenium:
-    input:
-        xenium = xenium_path,
-        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
-    output:
-        zarr = directory(xenium_path + "xenium_breast_xenium_segtraq.zarr")
-    conda: "envs/segtraq_env.yaml"
-    script:
-        "scripts/04_run_segtraq_xenium.py"
-        
-#rule run_segtraq_segger:
-#    input:
-#        zarr = segger_path + "/segger.zarr",
-#        adata = "/g/huber/projects/CODEX/segtraq/valid_testdata/BC_cellseg_10x/scRNAseq_reference/BC_scRNAseq_Janesick.h5ad",
-#    output:
-#        zarr = directory(segger_path + "/xenium_breast_segger_segtraq.zarr")
-#    conda: "envs/segtraq_env.yaml"
-#    script:
-#        "scripts/04_run_segtraq_segger.py"
         
 rule run_segtraq_bidcell:
     input:

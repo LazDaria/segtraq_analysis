@@ -3,41 +3,29 @@ configfile: "config.yaml"
 data_path = config["paths"]["data_path"]
 geo_urls = config["geo_urls"]
 
-def get_fovs(wildcards):
-    checkpoint_output = checkpoints.fov_splitting.get(**wildcards)
+DATASET_ID = "GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
 
-    fov_list_file = checkpoint_output.output.fov_list
 
-    with open(fov_list_file) as f:
-        fovs = [line.strip() for line in f]
-
-    return expand(
-        data_path + "segtraq_zarrs/{dataset_id}_{fov}.zarr",
-        dataset_id="GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx",
-        fov=fovs
-    )
-    
 def get_segtraq_outputs(wildcards):
     checkpoint_output = checkpoints.fov_splitting.get(**wildcards)
 
-    fov_list_file = checkpoint_output.output.fov_list
-    dataset_id = "GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
-
-    with open(fov_list_file) as f:
-        fovs = [line.strip() for line in f]
+    with open(checkpoint_output.output.fov_list) as f:
+        fovs = [line.strip() for line in f if line.strip()]
 
     return expand(
         data_path + "segtraq_zarrs/{dataset_id}_{fov}.zarr",
-        dataset_id=dataset_id,
-        fov=fovs
+        dataset_id=DATASET_ID,
+        fov=fovs,
     )
+
 
 rule all:
     input:
         expand(data_path + "data_from_geo/{filename}", filename=[f.replace(".gz", "") for f in geo_urls.keys()]),
-        get_fovs,
+        data_path + "fov_metadata/fov_bounds.csv",
         data_path + "rna_seq/lung_adenocarcinoma_scrnaseq.h5ad",
         get_segtraq_outputs
+
 
 rule download_and_unzip:
     output:
@@ -50,7 +38,8 @@ rule download_and_unzip:
         curl -L -o {output}.gz "{params.url}"
         gunzip -f {output}.gz
         """
-        
+
+
 checkpoint fov_splitting:
     input:
         geo_files=expand(
@@ -58,15 +47,18 @@ checkpoint fov_splitting:
             filename=[f.removesuffix(".gz") for f in geo_urls],
         )
     output:
-        zarr_dir=directory(data_path + "fov_zarrs"),
-        fov_list=data_path + "fov_zarrs/fov_list.txt"
+        zarr_dir = directory(data_path + "fov_zarrs"),
+        # kept outside the directory() output: Snakemake does not allow
+        # an output file to be nested inside another directory output
+        fov_list = data_path + "fov_metadata/fov_list.txt",
+        fov_bounds = data_path + "fov_metadata/fov_bounds.csv"
     params:
-        cosmx_path=data_path + "data_from_geo/",
-        dataset_id="GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx"
+        dataset_id = DATASET_ID
     conda:
         "envs/env_1.yaml"
     script:
         "scripts/01_fov_splitting.py"
+
 
 rule download_rnaseq_reference:
     output:
@@ -78,6 +70,7 @@ rule download_rnaseq_reference:
         mkdir -p $(dirname {output})
         wget -O {output} {params.url}
         """
+
 
 rule run_segtraq:
     input:

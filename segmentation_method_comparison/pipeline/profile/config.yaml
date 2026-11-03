@@ -27,6 +27,9 @@ set-resources:
     segger_spatialdata:
         mem_mb: 64000
         slurm_partition: bigmem
+    xenium_spatialdata:
+        mem_mb: 64000
+        slurm_partition: bigmem
     prepare_dapi_for_bidcell:
         mem_mb: 64000
         slurm_partition: bigmem
