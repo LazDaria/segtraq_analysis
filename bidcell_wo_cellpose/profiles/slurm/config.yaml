@@ -15,6 +15,5 @@ default-resources:
 set-resources:
     run_bidcell:
         slurm_partition: gpu-training
-        gres: "gpu:1"
-        cpus_per_task: 32
+        slurm_extra: "--gres=gpu:1"
         mem_mb: 256000

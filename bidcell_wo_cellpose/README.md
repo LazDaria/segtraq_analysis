@@ -1,75 +1,98 @@
-# BIDCell Xenium breast pipeline — no Cellpose and no DAPI maximum projection
+# BIDCell segmentation without Cellpose
 
-This compact Snakemake workflow runs BIDCell on **GSE311609 / GSM9509160**
-(`breast_breast_B2_B2`) using **Xenium nuclear boundaries as the seeds**.
-It does not call Cellpose, generate a DAPI maximum-intensity projection, or
-write `preprocessed/dapi_2d.tif`.
+This reusable Snakemake workflow prepares nuclear labels from Xenium boundary
+polygons, runs BIDCell, builds the cell-gene matrix and calculates centroids.
+It consumes prepared inputs. Downloads, scRNA-seq preparation, SpatialData
+conversion and SegTraQ evaluation belong to `../04_segmentation_method_comparison`.
 
-## Pipeline
+## Inputs
 
-1. Download the selected Xenium GEO files and Janesick reference inputs.
-2. Convert `transcripts.parquet` to a compressed CSV and build the reference.
-3. Rasterize `nucleus_boundaries.parquet` into `breast_output/nuclei_xenium.tif`.
-   The mask dimensions come from **metadata** in `morphology.ome.tif` (no
-   image pixels are loaded), plus the original four bottom-padding rows.
-   The mask uses **0 as background** and **unique positive integer IDs**.
-   A `nuclei_xenium_id_map.csv` file preserves the source Xenium cell IDs.
-4. Generate BIDCell transcript maps/patches, nuclear expression profiles and
-   nuclear cell-type preannotations using **the external nuclear TIFF**.
-5. Train BIDCell, predict cell boundaries, combine predictions and postprocess.
-6. Build the cell-gene matrix, calculate centroids and export `bidcell.zarr`.
+Set `inputs` in `config/config.yaml` to existing files:
 
-The original morphology TIFF is still downloaded because it is used to obtain
-nuclear-mask dimensions; the downstream SpatialData export also loads Xenium
-morphology using `spatialdata_io.xenium`. It is **not** projected.
+- Compressed transcript CSV with Xenium coordinates/gene names
+- Xenium `nucleus_boundaries.parquet`
+- Xenium `morphology.ome.tif`
+- BIDCell reference CSV and positive/negative marker CSVs
 
-## Configuration
+The comparison pipeline supplies these paths automatically when importing
+this workflow as a module. Standalone execution requires all six inputs to
+exist; this workflow never downloads missing inputs.
 
-- Edit `config/config.yaml` (`paths.work_root` points to scratch storage).
-- The original `config/xenium_breast.yaml` **0.2125 µm/pixel** resolution,
-  model, patch size, training parameters and reference settings are preserved.
-- `preprocessing.nuclei_pad_bottom: 4` reproduces the original image dimension
-  padding, without creating a separate DAPI image.
-- All nuclear seeds come from Xenium nuclear *boundary polygons*; the
-  GEO sample does not supply the exact `cells.zarr.zip/masks/0` pixel masks.
-  Small rasterization differences at boundaries are expected.
+## Processing and outputs
 
-## Execute
+1. Rasterize Xenium nuclear polygons into `<work_root>/nuclei_xenium.tif`,
+   retaining the source-cell mapping in `nuclei_xenium_id_map.csv`. Rasterio
+   uses floating-point contours and pixel centres aligned to BIDCell's rounded
+   transcript grid (`all_touched=False`); invalid contours receive the same
+   `buffer(0)` repair as the Xenium SpatialData reader. Mask size comes from
+   morphology metadata, the model template's pixel size and configured padding.
+2. Produce the auxiliary `dapi_resized.tif` expected by the workflow. This is
+   a maximum projection for 3-D morphology, read one plane at a time; nuclear
+   labels come exclusively from Xenium boundary polygons.
+3. Generate expression maps/patches, annotate nuclei, train, predict and
+   postprocess BIDCell. Cellpose segmentation is never invoked.
+4. Build the cell-gene matrix and write label centroids separately.
 
-```bash
-snakemake -n --software-deployment-method conda
-snakemake --profile profiles/slurm --software-deployment-method conda
+With `paths.work_root` as the base directory, the public outputs are:
+
+```text
+<work_root>/
+  nuclei_xenium.tif
+  nuclei_xenium_id_map.csv
+  dapi_resized.tif
+  .bidcell_timestamp
+  .segmentation_complete
+  results/
+    segmentation.tif       # symlink to the selected timestamp's labels
+    transcripts.csv        # symlink to processed transcripts
+    cell_gene_matrix.csv   # copy of the selected timestamp's matrix
+    centroids.csv          # cell_id, x, y in segmentation-mask pixels
 ```
 
-For older Snakemake versions, use your existing `--use-conda` syntax.
+The original count matrix is left intact. The published copy gets a fresh
+modification time to prevent repeated Snakemake script-change triggers.
+The comparison SpatialData adapter joins centroids and converts mask
+coordinates to microns using the model template. It copies the original
+Xenium nuclear polygons into SpatialData as the common nuclear reference;
+the rasterized seed masks are used only by BIDCell.
+`paths.work_root` is the BIDCell working directory itself, defaulting to
+`/g/huber/projects/CODEX/segtraq/data/20261103_segmentation_method_comparison/segmentation_results/bidcell`.
+Timestamped model outputs and expression maps are written directly beneath
+this root. Configuration changes do not move existing files; place or link
+older run contents at the configured paths before selecting an existing run.
+Keep the work directory on storage appropriate for the existing multi-terabyte
+BIDCell expression maps.
 
-To run only mask preparation, you can target
-`<work_root>/breast_output/nuclei_xenium.tif` directly. Check the nuclear
-mask alignment with the original Xenium morphology before running the entire
-GPU workflow. No DAPI maximum projection is generated.
+## Execution
 
-## Rerunning after an earlier Cellpose experiment
+Run from this directory, using Snakemake 9 and the prepared inputs:
 
-The mask is saved as `nuclei_xenium.tif` rather than overwriting an old
-`nuclei.tif`. The workflow's `04-run_bidcell.py` deletes any cached
-`cell_gene_matrices/nuclei/expr_mat.csv` before re-annotating and training
-with the new nuclear seeds. Keep output directories separate from your
-original BIDCell run to prevent mixing results and intermediate files.
+```bash
+snakemake -n --profile profiles/slurm
+snakemake --profile profiles/slurm
+```
 
-## Remaining files
+Set `bidcell.existing_timestamp` to an exact completed no-Cellpose run to
+publish its labels/transcripts without training. Leave it `null` for a new
+run. After changing nuclear rasterization, use `null` in the configuration
+of the workflow being run (including the comparison pipeline's override) and
+regenerate preprocessing, training and prediction before evaluating the new
+segmentation. An existing run must match the configured nuclear masks and inputs.
+Nuclear preparation has its own `workflow/envs/nuclei.yaml`; changing these
+dependencies does not invalidate the shared transcript/reference environment.
+The reuse rule publishes symlinks and a timestamp through a shell command, so
+older linked files do not repeatedly trigger a Python script modification check.
+`config/xenium_breast.yaml` retains the original model settings, including
+`affine.target_pix_um: 1.0` and native Xenium pixels of `0.2125` microns.
 
-- `Snakefile`, `config/`, `profiles/slurm/`: workflow, settings and HPC profile
-- `workflow/scripts/`: only scripts used by Snakemake
-- `workflow/envs/`: runtime environments needed by those scripts
-- `tests/test_prepare_xenium_nuclei.py`: small synthetic rasterization test
-
-Removed: `03-maximum_projection.py`, `00-download_xenium_5k.py`,
-`profiles/slurm/config_5k.yaml`, the unused 3 MB visualization notebook,
-and the Snakemake maximum-projection rule/resources. `cellpose` may still be
-installed as a transitive dependency of the BIDCell package itself, but this
-pipeline **never invokes its segmentation**.
+The combined comparison workflow imports the segmentation rules into a
+single DAG; there is no nested Snakemake process or second scheduler.
 
 ## Validation
 
-Run the fast converter test with `pytest -q tests/test_prepare_xenium_nuclei.py`.
-This does not exercise the full GPU or real GEO dataset workflow.
+The Rasterio conversion was checked on the configured breast B2 dataset: all
+148,150 mapped nuclei were retained, and the median raster/original-polygon
+area ratio was 0.991. Input polygon geometries matched those read into the
+Xenium SpatialData store, and source-ID mappings were unchanged. A separate
+pixel-centre check verified the transform used for BIDCell's rounded grid.
+The DAPI projection and resize code were unchanged by this rasterization update.

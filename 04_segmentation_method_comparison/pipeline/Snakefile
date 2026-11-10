@@ -1,0 +1,364 @@
+"""Shared preparation, four segmentation methods, SpatialData and SegTraQ."""
+import copy
+import os
+from pathlib import Path
+
+import yaml
+
+configfile: "config.yaml"
+
+
+def p(path):
+    return os.path.expandvars(os.path.expanduser(str(path)))
+
+
+SAMPLE = config["sample"]["name"]
+WORK_ROOT = p(config["paths"]["shared_work_root"])
+RESULTS_ROOT = p(config["paths"]["results_root"])
+XENIUM_DIR = f"{WORK_ROOT}/xenium"
+XENIUM_TRANSCRIPTS = f"{XENIUM_DIR}/transcripts.parquet"
+XENIUM_MORPHOLOGY = f"{XENIUM_DIR}/morphology.ome.tif"
+XENIUM_FOCUS = f"{XENIUM_DIR}/{config['sample']['morphology_focus_file']}"
+XENIUM_CELL_BOUNDARIES = f"{XENIUM_DIR}/cell_boundaries.parquet"
+XENIUM_NUCLEUS_BOUNDARIES = f"{XENIUM_DIR}/nucleus_boundaries.parquet"
+XENIUM_CELLS = f"{XENIUM_DIR}/cells.parquet"
+XENIUM_MATRIX = f"{XENIUM_DIR}/cell_feature_matrix.h5"
+XENIUM_GENE_PANEL = f"{XENIUM_DIR}/gene_panel.json"
+XENIUM_EXPERIMENT = f"{XENIUM_DIR}/experiment.xenium"
+REFERENCE_DIR = f"{WORK_ROOT}/reference/raw"
+REF_COUNTS = f"{REFERENCE_DIR}/count_matrix.h5"
+REF_ANNOTATIONS = f"{REFERENCE_DIR}/Cell_Barcode_Type_Matrices.xlsx"
+REF_OUT_DIR = f"{WORK_ROOT}/reference/prepared"
+REF_H5AD = f"{REF_OUT_DIR}/Janesick_breastCancer_Chromium.h5ad"
+REF_CSV = f"{REF_OUT_DIR}/reference_Janesick_breastCancer_Chromium.csv"
+POS_MARKERS = f"{REF_OUT_DIR}/positive_marker_list_Janesick_breastCancer_Chromium.csv"
+NEG_MARKERS = f"{REF_OUT_DIR}/negative_marker_list_Janesick_breastCancer_Chromium.csv"
+TRANSCRIPTS_CSV = f"{WORK_ROOT}/preprocessed/transcripts.csv.gz"
+XENIUM_ZARR = f"{RESULTS_ROOT}/xenium/xenium_{SAMPLE}_xenium_seg.zarr"
+PROSEG_RAW_ZARR = f"{RESULTS_ROOT}/proseg/xenium_{SAMPLE}_proseg3.zarr"
+PROSEG_ZARR = f"{RESULTS_ROOT}/proseg/xenium_{SAMPLE}_proseg.zarr"
+PROSEG_POLYGONS = f"{RESULTS_ROOT}/proseg/{SAMPLE}_cell-polygons-layers.geojson.gz"
+SEGGER_OUTPUT = f"{RESULTS_ROOT}/segger/{SAMPLE}"
+SEGGER_ZARR = f"{RESULTS_ROOT}/segger/xenium_{SAMPLE}_segger.zarr"
+BIDCELL_ZARR = f"{RESULTS_ROOT}/bidcell/xenium_{SAMPLE}_bidcell.zarr"
+SEGTRAQ_OUTPUTS = {
+    method: f"{RESULTS_ROOT}/{method}/xenium_{SAMPLE}_{method}_segtraq.zarr"
+    for method in ("xenium", "proseg", "segger", "bidcell")
+}
+
+# Pass a separate configuration to the segmentation module; keep one owner for
+# dataset preparation and preserve the module's independently runnable defaults.
+with open(workflow.source_path("../../bidcell_wo_cellpose/config/config.yaml")) as handle:
+    bidcell_config = yaml.safe_load(handle)
+bidcell_config = copy.deepcopy(bidcell_config)
+bidcell_config["paths"]["work_root"] = p(config["paths"]["bidcell_work_root"])
+bidcell_config["inputs"] = {
+    "transcripts": TRANSCRIPTS_CSV,
+    "nucleus_boundaries": XENIUM_NUCLEUS_BOUNDARIES,
+    "morphology": XENIUM_MORPHOLOGY,
+    "reference": REF_CSV,
+    "positive_markers": POS_MARKERS,
+    "negative_markers": NEG_MARKERS,
+}
+bidcell_config["bidcell"].update(config.get("bidcell", {}))
+BIDCELL_DIR = bidcell_config["paths"]["work_root"]
+BIDCELL_RESULTS = f"{BIDCELL_DIR}/results"
+
+SEGGER_DIR = str(Path("tools/segger").resolve())
+SEGGER_RUN = f"pixi run --manifest-path {SEGGER_DIR}/pixi.toml -e cuda121"
+SEGGER_ENV_SETUP = """
+export PATH="$HOME/.pixi/bin:$PATH"
+NV=$(ls -d {SEGGER_DIR}/.pixi/envs/cuda121/lib/python3.*/site-packages/nvidia)
+SHIM={SEGGER_DIR}/cuda_shim
+mkdir -p "$SHIM"
+for f in $NV/*/lib/lib*.so.*; do
+    ln -sf "$(realpath "$f")" "$SHIM/$(basename "${{f%%.so.*}}").so"
+done
+export LD_LIBRARY_PATH=$SHIM:$(ls -d $NV/*/lib | tr '\\n' ':')${{LD_LIBRARY_PATH:-}}
+""".format(SEGGER_DIR=SEGGER_DIR)
+
+
+rule all:
+    input:
+        list(SEGTRAQ_OUTPUTS.values())
+
+
+module bidcell_pipeline:
+    snakefile: "../../bidcell_wo_cellpose/Snakefile"
+    config: bidcell_config
+
+
+use rule * from bidcell_pipeline exclude all as bidcell_*
+
+
+def reuse_downloads(paths):
+    # Downloaded inputs are immutable. With reuse enabled, complete existing
+    # files are external inputs, so moving a script cannot redownload them.
+    return config["downloads"].get("reuse_existing", True) and all(
+        Path(path).is_file() and Path(path).stat().st_size > 0 for path in paths
+    )
+
+
+if not reuse_downloads([
+    XENIUM_TRANSCRIPTS, XENIUM_MORPHOLOGY, XENIUM_FOCUS, XENIUM_CELL_BOUNDARIES,
+    XENIUM_NUCLEUS_BOUNDARIES, XENIUM_CELLS, XENIUM_MATRIX, XENIUM_GENE_PANEL,
+]):
+    rule download_xenium:
+        output:
+            transcripts=XENIUM_TRANSCRIPTS,
+            morphology=XENIUM_MORPHOLOGY,
+            focus=XENIUM_FOCUS,
+            cell_boundaries=XENIUM_CELL_BOUNDARIES,
+            nucleus_boundaries=XENIUM_NUCLEUS_BOUNDARIES,
+            cells=XENIUM_CELLS,
+            matrix=XENIUM_MATRIX,
+            gene_panel=XENIUM_GENE_PANEL,
+        params:
+            geo_accession=config["downloads"]["geo_accession"],
+            geo_sample=config["downloads"]["geo_sample"],
+            geo_sample_name=SAMPLE,
+            geo_base_url=config["downloads"]["geo_base_url"],
+            gene_panel_url=config["downloads"]["gene_panel_url"],
+            xenium_dir=XENIUM_DIR,
+            keep_archive=config["downloads"].get("keep_xenium_archive", False),
+        conda: "envs/download.yaml"
+        script: "scripts/00-download_xenium.py"
+
+
+rule prepare_xenium_metadata:
+    input:
+        transcripts=XENIUM_TRANSCRIPTS,
+    output:
+        experiment=XENIUM_EXPERIMENT,
+    params:
+        version=config["sample"]["xenium_sw_version"],
+        pixel_size=config["sample"]["pixel_size"],
+    conda: "envs/download.yaml"
+    script: "scripts/00-prepare_xenium_metadata.py"
+
+
+if not reuse_downloads([REF_COUNTS, REF_ANNOTATIONS]):
+    rule download_reference:
+        output:
+            counts=REF_COUNTS,
+            annotations=REF_ANNOTATIONS,
+        params:
+            counts_url=config["downloads"]["reference_counts_url"],
+            annotations_url=config["downloads"]["reference_annotations_url"],
+        conda: "envs/download.yaml"
+        script: "scripts/00-download_reference.py"
+
+
+rule build_reference_h5ad:
+    input:
+        counts=REF_COUNTS,
+        annotations=REF_ANNOTATIONS,
+    output:
+        h5ad=REF_H5AD,
+    conda: "envs/reference.yaml"
+    script: "scripts/00-build_reference_h5ad.py"
+
+
+rule parquet_to_csv:
+    input:
+        parquet=XENIUM_TRANSCRIPTS,
+    output:
+        csv=TRANSCRIPTS_CSV,
+    params:
+        batch_size=config["preprocessing"].get("parquet_batch_size", 100000),
+    threads: 4
+    conda: "envs/transcripts.yaml"
+    script: "scripts/01-parquet_to_csv.py"
+
+
+rule build_bidcell_reference:
+    input:
+        h5ad=REF_H5AD,
+        gene_panel=XENIUM_GENE_PANEL,
+    output:
+        reference=REF_CSV,
+        positive_markers=POS_MARKERS,
+        negative_markers=NEG_MARKERS,
+    params:
+        celltype_column=config["reference"]["celltype_column"],
+        max_cells_per_celltype=config["reference"].get("max_cells_per_celltype", 2000),
+        random_seed=config["reference"].get("random_seed", 2023),
+        atlas_name=config["reference"].get("atlas_name", "Janesick_breastCancer_Chromium"),
+    conda: "envs/reference.yaml"
+    script: "scripts/02-build_reference.py"
+
+
+rule xenium_spatialdata:
+    input:
+        transcripts=XENIUM_TRANSCRIPTS,
+        cells=XENIUM_CELLS,
+        matrix=XENIUM_MATRIX,
+        cell_boundaries=XENIUM_CELL_BOUNDARIES,
+        nucleus_boundaries=XENIUM_NUCLEUS_BOUNDARIES,
+        focus=XENIUM_FOCUS,
+        experiment=XENIUM_EXPERIMENT,
+    output:
+        zarr=directory(XENIUM_ZARR),
+    conda: "envs/spatialdata_io_env.yaml"
+    script: "scripts/03_xenium_to_spatialdata.py"
+
+
+rule run_proseg:
+    input:
+        transcripts=XENIUM_TRANSCRIPTS,
+    output:
+        zarr=directory(PROSEG_RAW_ZARR),
+        polygons=PROSEG_POLYGONS,
+    threads: 32
+    shell:
+        """
+        mkdir -p $(dirname {output.zarr:q})
+        proseg_v3 --xenium {input.transcripts:q} --overwrite \
+            --output-cell-polygon-layers {output.polygons:q} \
+            --output-spatialdata {output.zarr:q} --nthreads {threads}
+        """
+
+
+rule proseg_spatialdata:
+    input:
+        zarr=rules.run_proseg.output.zarr,
+        polygons=rules.run_proseg.output.polygons,
+        xenium_zarr=XENIUM_ZARR,
+    output:
+        zarr=directory(PROSEG_ZARR),
+    # Use the same pandas/AnnData versions as the downstream evaluation.
+    conda: "envs/segtraq_env.yaml"
+    script: "scripts/03_proseg_to_spatialdata.py"
+
+
+rule install_segger:
+    output:
+        touch(f"{SEGGER_DIR}/.installed"),
+    params:
+        dir=SEGGER_DIR,
+    shell:
+        """
+        export PATH="$HOME/.pixi/bin:$PATH"
+        if ! command -v pixi >/dev/null 2>&1; then
+            curl -fsSL https://pixi.sh/install.sh | sh
+        fi
+        if [ ! -d {params.dir:q}/.git ]; then
+            git clone https://github.com/dpeerlab/segger.git {params.dir:q}
+        fi
+        cd {params.dir:q} && pixi install -e cuda121
+        """
+
+
+rule run_segger:
+    input:
+        experiment=XENIUM_EXPERIMENT,
+        installed=rules.install_segger.output,
+    output:
+        seg=f"{SEGGER_OUTPUT}/segger_segmentation.parquet",
+    params:
+        xenium=XENIUM_DIR,
+        setup=SEGGER_ENV_SETUP,
+        run=SEGGER_RUN,
+    shell:
+        """
+        {params.setup}
+        {params.run} segger segment -i {params.xenium:q} -o $(dirname {output.seg:q})
+        """
+
+
+rule export_segger_files:
+    input:
+        seg=rules.run_segger.output.seg,
+        installed=rules.install_segger.output,
+    output:
+        export=directory(f"{SEGGER_OUTPUT}/export"),
+    params:
+        setup=SEGGER_ENV_SETUP,
+        run=SEGGER_RUN,
+        min_counts=config["segger"]["min_counts"],
+    shell:
+        """
+        {params.setup}
+        {params.run} segger export anndata boundaries transcripts -s {input.seg:q} -o {output.export:q} --min-counts {params.min_counts}
+        """
+
+
+rule segger_spatialdata:
+    input:
+        export=rules.export_segger_files.output.export,
+        xenium_zarr=XENIUM_ZARR,
+        transcripts=XENIUM_TRANSCRIPTS,
+    output:
+        zarr=directory(SEGGER_ZARR),
+    params:
+        min_counts=config["segger"]["min_counts"],
+    conda: "envs/spatialdata_io_env.yaml"
+    script: "scripts/03_segger_to_spatialdata.py"
+
+
+rule bidcell_spatialdata:
+    input:
+        xenium_zarr=XENIUM_ZARR,
+        segmentation=f"{BIDCELL_RESULTS}/segmentation.tif",
+        nuclei=f"{BIDCELL_DIR}/nuclei_xenium.tif",
+        id_map=f"{BIDCELL_DIR}/nuclei_xenium_id_map.csv",
+        transcripts=f"{BIDCELL_RESULTS}/transcripts.csv",
+        matrix=f"{BIDCELL_RESULTS}/cell_gene_matrix.csv",
+        centroids=f"{BIDCELL_RESULTS}/centroids.csv",
+        template=workflow.source_path("../../bidcell_wo_cellpose/config/xenium_breast.yaml"),
+    output:
+        zarr=directory(BIDCELL_ZARR),
+    conda: "envs/bidcell_spatialdata.yaml"
+    script: "scripts/03_bidcell_to_spatialdata.py"
+
+
+rule run_segtraq_proseg:
+    input:
+        zarr=PROSEG_ZARR,
+        adata=REF_H5AD,
+    output:
+        zarr=directory(SEGTRAQ_OUTPUTS["proseg"]),
+    params:
+        ref_cell_type=config["reference"]["celltype_column"],
+        run_rctd=config["segtraq"].get("run_rctd", True),
+    conda: "envs/segtraq_env.yaml"
+    script: "scripts/04_run_segtraq_proseg3.py"
+
+
+rule run_segtraq_segger:
+    input:
+        zarr=SEGGER_ZARR,
+        adata=REF_H5AD,
+    output:
+        zarr=directory(SEGTRAQ_OUTPUTS["segger"]),
+    params:
+        ref_cell_type=config["reference"]["celltype_column"],
+        run_rctd=config["segtraq"].get("run_rctd", True),
+    conda: "envs/segtraq_env.yaml"
+    script: "scripts/04_run_segtraq_segger.py"
+
+
+rule run_segtraq_xenium:
+    input:
+        zarr=XENIUM_ZARR,
+        adata=REF_H5AD,
+    output:
+        zarr=directory(SEGTRAQ_OUTPUTS["xenium"]),
+    params:
+        ref_cell_type=config["reference"]["celltype_column"],
+        run_rctd=config["segtraq"].get("run_rctd", True),
+    conda: "envs/segtraq_env.yaml"
+    script: "scripts/04_run_segtraq_xenium.py"
+
+
+rule run_segtraq_bidcell:
+    input:
+        zarr=BIDCELL_ZARR,
+        adata=REF_H5AD,
+    output:
+        zarr=directory(SEGTRAQ_OUTPUTS["bidcell"]),
+    params:
+        ref_cell_type=config["reference"]["celltype_column"],
+        run_rctd=config["segtraq"].get("run_rctd", True),
+    conda: "envs/segtraq_env.yaml"
+    script: "scripts/04_run_segtraq_bidcell.py"

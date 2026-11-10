@@ -52,3 +52,5 @@ segmentation_method_comparison/notebooks/figures/
 multi_sample_analysis/notebooks/markers.pkl
 proseg_specific_analysis/notebooks/tmp.h5ad
 proseg_specific_analysis/notebooks/tmp.h5Seurat
+04_segmentation_method_comparison/pipeline/tools/segger/
+04_segmentation_method_comparison/notebooks/figures/data.tar.gz
