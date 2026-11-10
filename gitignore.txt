@@ -23,6 +23,8 @@ node_modules
 
 # Data
 **/data
+**/figures
+**/tools
 
 # Snakemake
 .snakemake/
@@ -31,11 +33,7 @@ node_modules
 .ipynb_checkpoints/
 
 # Figures
-multi_sample_analysis/notebooks/figures/
-proseg_specific_analysis/notebooks/figures/
-segmentation_method_comparison/notebooks/figures/
+03_multi_sample_analysis/notebooks/figures/
+04_segmentation_method_comparison/notebooks/figures/
 
-
-multi_sample_analysis/notebooks/markers.pkl
-proseg_specific_analysis/notebooks/tmp.h5ad
-proseg_specific_analysis/notebooks/tmp.h5Seurat
+03_multi_sample_analysis/notebooks/markers.pkl

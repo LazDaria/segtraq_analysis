@@ -1,4 +1,0 @@
-paths:
-    xenium_path: "data/Xenium_Pancreas/"
-    proseg_path: "data/Xenium_Pancreas/proseg_output"
-    reference_path: "data/scRNAseq/"

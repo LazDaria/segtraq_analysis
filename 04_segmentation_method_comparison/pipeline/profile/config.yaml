@@ -1,0 +1,76 @@
+executor: slurm
+jobs: 64
+latency-wait: 600
+use-conda: true
+
+default-resources:
+  slurm_account: huber
+  slurm_partition: htc-el8
+  runtime: 180
+  mem_mb: 16000
+
+set-resources:
+  run_proseg:
+    mem_mb: 256000
+    slurm_partition: bigmem
+    runtime: 6000
+  run_segger:
+    mem_mb: 128000
+    slurm_partition: gpu-el8
+    slurm_extra: "--gres=gpu:1"
+  export_segger_files:
+    mem_mb: 32000
+    slurm_partition: gpu-el8
+    slurm_extra: "--gres=gpu:1"
+  xenium_spatialdata:
+    mem_mb: 64000
+    slurm_partition: bigmem
+  proseg_spatialdata:
+    mem_mb: 64000
+    slurm_partition: bigmem
+  segger_spatialdata:
+    mem_mb: 64000
+    slurm_partition: bigmem
+  bidcell_spatialdata:
+    mem_mb: 128000
+    slurm_partition: bigmem
+  parquet_to_csv:
+    mem_mb: 32000
+    slurm_partition: bigmem
+  build_reference_h5ad:
+    mem_mb: 32000
+    slurm_partition: bigmem
+  build_bidcell_reference:
+    mem_mb: 64000
+    slurm_partition: bigmem
+  bidcell_prepare_xenium_nuclei:
+    mem_mb: 128000
+    slurm_partition: bigmem
+  bidcell_run_bidcell:
+    mem_mb: 256000
+    slurm_partition: gpu-training
+    slurm_extra: "--gres=gpu:1"
+    runtime: 10080
+  bidcell_make_cell_gene_matrix:
+    mem_mb: 128000
+    slurm_partition: bigmem
+    runtime: 6000
+  bidcell_get_centroids:
+    mem_mb: 64000
+    slurm_partition: bigmem
+  run_segtraq_proseg:
+    mem_mb: 64000
+    slurm_partition: bigmem
+    runtime: 6000
+  run_segtraq_xenium:
+    mem_mb: 64000
+    slurm_partition: bigmem
+    runtime: 6000
+  run_segtraq_segger:
+    mem_mb: 64000
+    slurm_partition: bigmem
+    runtime: 6000
+  run_segtraq_bidcell:
+    mem_mb: 64000
+    slurm_partition: bigmem
+    runtime: 6000

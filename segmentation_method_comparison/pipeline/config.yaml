@@ -1,8 +1,0 @@
-paths:
-    xenium_path: "data/xenium/"
-    bidcell_config_path: "data/bidcell_config/bidcell_xenium_config.yaml"
-    xenium_sdata_path: "data/xenium_segmentations/xenium_output"
-    proseg_path: "data/xenium_segmentations/proseg_output"
-    segger_path: "data/xenium_segmentations/segger_output"
-    bidcell_path: "data/xenium_segmentations/bidcell_output"
-

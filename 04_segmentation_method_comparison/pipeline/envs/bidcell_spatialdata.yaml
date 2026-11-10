@@ -1,0 +1,16 @@
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - spatialdata=0.8.0
+  - anndata
+  - zarr>=3
+  - numpy
+  - pandas
+  - scipy
+  - tifffile
+  - opencv
+  - geopandas
+  - shapely
+  - rasterio
+  - pyyaml

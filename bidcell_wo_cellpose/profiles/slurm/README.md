@@ -1,17 +1,14 @@
-# Slurm notes
+# SLURM execution
 
-The Snakefile declares `threads`, `mem_mb`, `runtime`, `gpu`, `gpu_mem_mb`, and
-`disk_mb` resources. Use your site's existing Snakemake Slurm profile/executor
-so those resources are translated into your cluster's partitions/GRES syntax.
+Run this profile from the standalone segmentation directory with Snakemake 9
+and `snakemake-executor-plugin-slurm`. `run_bidcell` requests 32 threads from
+the Snakefile, 256 GB RAM and one GPU on `gpu-training`. Adjust partition and
+time limits to match your cluster.
 
-For `run_bidcell`, the intended allocation is approximately:
+The comparison pipeline has its own combined profile. Imported rule names
+have a `bidcell_` prefix, so its training resources target
+`bidcell_run_bidcell`. A selected `existing_timestamp` uses `reuse_bidcell`
+and does not request GPU training.
 
-- 32 CPU cores
-- 100 GB RAM
-- 1 GPU with at least 48 GB VRAM (the validated run used ~37 GB during prediction)
-- up to 3 days walltime (adjust locally)
-- at least 3.5-4 TB free scratch/work space
-
-Do not interpret `disk_mb` as a guarantee that Slurm reserves scratch space;
-many clusters do not schedule disk as a consumable resource. Check free space
-before launching the full workflow.
+Large expression maps remain in `paths.work_root`; choose storage suitable
+for the existing BIDCell working files.

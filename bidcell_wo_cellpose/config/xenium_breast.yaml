@@ -4,7 +4,7 @@
 cpus: 32 # overwritten from Snakemake threads at runtime
 
 files: # NOTE: please ensure these point to the right locations
-  data_dir: null # filled by workflow/scripts/04-run_bidcell.py
+  data_dir: null # filled by workflow/scripts/02-run_bidcell.py
   # DAPI is unnecessary: Xenium nuclear labels are supplied externally.
   fp_transcripts: null # filled by Snakemake at runtime
   fp_ref: null # filled by Snakemake at runtime
