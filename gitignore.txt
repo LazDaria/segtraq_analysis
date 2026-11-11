@@ -22,9 +22,10 @@ node_modules
 .sass-cache
 
 # Data
-**/data
-**/figures
-**/tools
+**/*figure*/
+**/*data*/
+**/*tools*/
+*.csv.gz
 
 # Snakemake
 .snakemake/
