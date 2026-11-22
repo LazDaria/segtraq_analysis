@@ -8,6 +8,8 @@ dependencies:
   - pip:
     - spatialdata==0.8.0
     - spatialdata-io==0.7.1
-    - scanpy==1.12.1
+    - scanpy==1.12.3
+    - pynndescent==0.6.0
+    - umap-learn==0.5.12
     - leidenalg
     - -e /home/lazic/src/SegTraQ[rctd]
