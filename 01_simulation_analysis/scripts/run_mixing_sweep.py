@@ -47,6 +47,14 @@ CELL_TYPES = (
     "elongated_long",
 )
 
+# Fixed mixing partners; round_large is not mixed
+PARTNER = {
+    "round_small": "round_medium",
+    "round_medium": "round_small",
+    "elongated_short": "elongated_long",
+    "elongated_long": "elongated_short",
+}
+
 CELLTYPE_MORPHOLOGY = {
     "round_small": MorphologySpec(mean_area=14.0, elongation=1.0),
     "round_medium": MorphologySpec(mean_area=24.0, elongation=1.0),
@@ -263,13 +271,12 @@ def make_cell_expression_states(
         for idx, celltype in enumerate(CELL_TYPES)
     }
 
-    target_idx = np.empty(n_cells, dtype=int)
+    target_idx = np.full(n_cells, -1, dtype=int)
     for i, origin in enumerate(original_labels):
-        origin_idx = celltype_to_idx[origin]
-        candidates = np.delete(np.arange(len(CELL_TYPES)), origin_idx)
-        target_idx[i] = rng.choice(candidates)
+        if origin in PARTNER:
+            target_idx[i] = celltype_to_idx[PARTNER[origin]]
 
-    is_mixed = mixing_rank < mixing
+    is_mixed = (mixing_rank < mixing) & (target_idx >= 0)
 
     state_labels = original_labels.astype(object).copy()
     state_to_origin: dict[str, str] = {}
