@@ -9,6 +9,9 @@ multi_sample_analysis/notebooks/lung_adenocarcinoma_scrnaseq_subset.h5ad
 multi_sample_analysis/notebooks/main_supp_fov_table.csv
 multi_sample_analysis/notebooks/tma_architecture.csv
 segmentation_method_comparison/pipeline/tools/
+03_multi_sample_analysis/figures/
+01_simulation_analysis/figures/
+05_sequencing_based/figures/
 
 # Folder view configuration files
 .DS_Store
