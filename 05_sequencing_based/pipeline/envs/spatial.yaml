@@ -3,11 +3,11 @@ channels:
   - conda-forge
 dependencies:
   - python=3.13
-  - jupyter
+  - jupyter   # for the figure notebooks
   - pip
   - pip:
     - spatialdata==0.8.0
     - spatialdata-io==0.7.1
     - scanpy==1.12.1
     - leidenalg
-    - -e /home/lazic/src/SegTraQ[rctd]
+    - "segtraq[rctd] @ git+https://github.com/LazDaria/SegTraQ.git@v0.0.8"

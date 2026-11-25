@@ -1,0 +1,12 @@
+executor: slurm
+jobs: 6
+latency-wait: 600
+use-conda: true
+
+# One SLURM job per sweep (packaging jobs request less; see Snakefile).
+default-resources:
+  slurm_account: huber
+  slurm_partition: htc-el8
+  runtime: 60          # minutes
+  mem_mb: 16000
+  cpus_per_task: 32

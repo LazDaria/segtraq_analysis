@@ -1,8 +1,11 @@
 # Shared inputs and method results are grouped under one experiment directory.
+# Relative to this pipeline directory; ../../data is the repository-level symlink
+# to /g/huber/projects/SegTraQ.
 paths:
-  shared_work_root: /g/huber/projects/CODEX/segtraq/data/20261103_segmentation_method_comparison/data
-  results_root: /g/huber/projects/CODEX/segtraq/data/20261103_segmentation_method_comparison/segmentation_results
-  bidcell_work_root: /g/huber/projects/CODEX/segtraq/data/20261103_segmentation_method_comparison/segmentation_results/bidcell
+  shared_work_root: ../../data/04_segmentation_method_comparison/data
+  results_root: ../../data/04_segmentation_method_comparison/segmentation_results
+  bidcell_work_root: ../../data/04_segmentation_method_comparison/segmentation_results/bidcell
+  archive_path: ../../data/04_segmentation_method_comparison/archives
 
 sample:
   name: breast_breast_B2_B2
@@ -30,7 +33,7 @@ reference:
   random_seed: 2023
   atlas_name: Janesick_breastCancer_Chromium
 
-# Model defaults and nuclear-mask settings live in bidcell_wo_cellpose/config/.
+# Model defaults and nuclear-mask settings live in modules/bidcell_wo_cellpose/ (config.yaml, xenium_breast.yaml).
 # These values override its bidcell settings for the combined run.
 bidcell:
   existing_timestamp: null  # Retrain using the corrected nuclear masks.

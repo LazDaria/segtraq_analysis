@@ -1,123 +1,113 @@
 # Segmentation method comparison
 
-This workflow compares BIDCell (seeded by Xenium nuclei, without Cellpose),
-Segger, Proseg and the supplied Xenium segmentation on GSE311609 / GSM9509160
-(`breast_breast_B2_B2`). It owns shared downloads, reference preparation,
-SpatialData conversion and SegTraQ evaluation.
+Code for the manuscript section *"SegTraQ guides the choice of a segmentation
+method"*: Fig. 4 and Extended Data Fig. 10.
 
-## Workflow
+Four segmentations of the Xenium human breast sample B2 (GSM9509160, series
+GSE311609; 280-gene panel; `breast_breast_B2_B2`) are compared. All use the
+Xenium nucleus segmentation and the same transcripts.
 
-1. Download/unpack Xenium files and download the Janesick reference inputs.
-2. Build the full annotated scRNA-seq reference, transcript CSV and BIDCell
-   reference/positive-marker/negative-marker CSVs.
-3. Import `../bidcell_wo_cellpose/Snakefile` as a Snakemake module. Its rules
-   prepare nuclear masks, run BIDCell, build a cell-gene matrix and compute
-   centroids. Segger and Proseg run as independent branches.
-4. Build the common Xenium SpatialData store directly from the GEO parquet,
-   HDF5 and morphology files: this deposit does not contain `cells.zarr.zip`.
-5. Convert BIDCell, Segger and Proseg outputs using the prepared Xenium store for
-   morphology and coordinate metadata. Proseg's native SpatialData is enriched
-   with Xenium nuclei, morphology, per-z cell boundaries and original transcript z
-   coordinates restored by `transcript_id`.
-6. Evaluate all four methods with SegTraQ and the same full scRNA-seq reference.
+| Method | Description |
+|---|---|
+| Xenium | default nucleus expansion, from the Xenium output |
+| Proseg | v3.2.0, default parameters. Transcripts that Proseg drops (more than 60 µm from any initial centroid) are added back as unassigned. Cell polygons per z layer are kept for the heterotypic overlap fraction. |
+| Segger | v0.3.1, default parameters. Transcripts not counted by Segger are set to unassigned, and cells with fewer than 10 transcripts are removed. |
+| BIDCell | v1.0.3, seeded with the Xenium nuclei instead of Cellpose (`pipeline/modules/bidcell_wo_cellpose`) |
 
-BIDCell training does not need the Xenium Zarr. Its **conversion** waits for
-both the segmentation outputs and the common Xenium Zarr. Changing an export
-script therefore does not require retraining BIDCell.
+The reference is the scFFPE-seq dataset of Janesick et al. (GSM7782698),
+with cell types from Zenodo record 10076046. SegTraQ v0.0.8 runs all modules
+on each segmentation.
 
-Proseg's native `xenium_<sample>_proseg3.zarr` is preserved. The
-`proseg_spatialdata` rule creates `xenium_<sample>_proseg.zarr`, which is then
-evaluated by `run_segtraq_proseg`. Conversion uses the SegTraQ environment to
-keep its pandas/AnnData table types compatible with evaluation. The prepared
-store includes nuclei, enabling nucleus-dependent SegTraQ metrics for Proseg.
-
-All four evaluations enable ovrlpy vertical signal integrity. Proseg additionally
-passes its `cell_boundaries_z*` layers for heterotypic overlap. Each method's store
-uses `table`, `transcripts` and `cell_boundaries` for its own segmentation, alongside
-`morphology_focus` and `nucleus_boundaries`. The Segger converter reuses the prepared
-Xenium image and nuclei and restores transcript z by the existing exact one-to-one
-`(x, y, feature_name)` join. Its store contains only the Segger segmentation; its
-transcript/table cell-ID field remains `segger_cell_id`, and boundary IDs use the
-`cell_id` index.
-
-## Configuration and execution
-
-Edit `pipeline/config.yaml`. The default experiment directory is
-`/g/huber/projects/CODEX/segtraq/data/20261103_segmentation_method_comparison`:
+## Layout
 
 ```text
-20261103_segmentation_method_comparison/
-  data/
-    xenium/
-    reference/
-      raw/
-      prepared/
-    preprocessed/
-  segmentation_results/
-    xenium/
-    proseg/
-    segger/
-    bidcell/
-      model_outputs/
-      cell_gene_matrices/
-      results/                 # published labels, transcripts, matrix and centroids
-      *.zarr                   # SpatialData and SegTraQ stores
+04_segmentation_method_comparison/
+  pipeline/
+    Snakefile, config.yaml, profile/, envs/, scripts/
+    modules/bidcell_wo_cellpose/   BIDCell workflow, imported as a Snakemake module
+    tools/segger/                  Segger installation (created by the pipeline, not tracked)
+  notebooks/    one notebook per figure + seg_comparison_utils.py
 ```
 
-`paths.shared_work_root` is the `data` directory itself. `paths.results_root`
-is `segmentation_results`, and `paths.bidcell_work_root` points directly to
-its `bidcell` directory. Nuclear masks, BIDCell intermediates and runtime
-configurations are written beneath that directory without an extra wrapper
-folder. Configuration changes do not move existing files: to reuse an older
-run or downloads, place or link them at the new configured paths first.
+All outputs go to `../data/04_segmentation_method_comparison/`. `../data` is a
+symlink to `/g/huber/projects/SegTraQ`:
 
-Run from the `pipeline` directory with Snakemake 9 (validated with 9.6.1),
-Conda, and `snakemake-executor-plugin-slurm` for cluster execution:
+```text
+data/04_segmentation_method_comparison/
+  data/                      downloads and prepared inputs: xenium/, reference/{raw,prepared}/, preprocessed/
+  segmentation_results/
+    xenium/ proseg/ segger/  method outputs, SpatialData (*.zarr) and SegTraQ objects (*_segtraq.zarr)
+    bidcell/                 BIDCell working directory (model_outputs/, results/, ...) and SpatialData
+  archives/                  segtraq_segmentation_comparison_breast_breast_B2_B2.zip
+  figures/                   fig4.{png,svg}, ed_fig10_unassigned_area.{png,svg}
+```
+
+## 1. Run the pipeline
+
+This needs:
+- Snakemake 9 with `snakemake-executor-plugin-slurm`
+- the Proseg v3 binary on the `PATH` as `proseg_v3`
+- a GPU node for Segger and BIDCell. `install_segger` installs Segger with
+  Pixi (CUDA 12.1 environment) into `pipeline/tools/segger`.
+
+Resources, including those of the imported BIDCell rules (prefix `bidcell_`),
+are in `pipeline/profile/config.yaml`.
 
 ```bash
-cd /home/lazic/src/segtraq_analysis/04_segmentation_method_comparison/pipeline
-snakemake -n --profile profile
+cd pipeline
+snakemake -n --profile profile   # dry run
 snakemake --profile profile
 ```
 
-The profile contains the prefixed BIDCell module resource settings. Adjust
-cluster partitions in `pipeline/profile/config.yaml` if needed. Proseg must
-be available in the execution environment; the Segger installation rule
-uses Pixi and its CUDA 12.1 environment, as in the original workflow.
+Steps:
+1. Download the Xenium output and the reference (`00-*`). Build the annotated
+   reference h5ad, the transcript CSV and BIDCell's reference and marker
+   CSVs (`01-*`, `02-*`).
+2. Segment with Proseg, Segger and BIDCell. The BIDCell rules come from the
+   imported module.
+3. Convert each method to SpatialData (`03_*`). Each object contains its own
+   cell boundaries, transcripts and table, plus the Xenium DAPI image and
+   nucleus boundaries. Coordinates are in microns, and transcript z is
+   restored from the Xenium transcripts.
+4. Run SegTraQ on each object (`04_run_segtraq_<method>.py`). Each script
+   also computes a UMAP for visualization; in doing so it log-normalizes `.X`
+   and keeps the raw counts in `layers["raw"]`.
+5. `05_package_segtraq_zarrs.py` zips the four SegTraQ objects (about 8 GB)
+   with a `README.txt` into `archives/` for publication.
 
-With `downloads.reuse_existing: true` (the default), a complete set of existing
-raw Xenium files and reference downloads is consumed directly. If either set
-is incomplete, its download rule is included automatically. Set this option
-to `false` to bring complete downloads under Snakemake's normal provenance
-checks again. The workflow validates file presence and nonzero sizes before
-reusing them; changing a script path alone does not trigger a new download.
+Settings in `pipeline/config.yaml`:
+- **`downloads.reuse_existing: true`:** complete existing downloads (all
+  files present and non-empty) are reused without rerunning the download
+  rules.
+- **`bidcell.existing_timestamp`:** setting this to a completed BIDCell run
+  (a directory name under `model_outputs/`) publishes that run without GPU
+  training. `null` trains a new model. BIDCell model settings are in
+  `pipeline/modules/bidcell_wo_cellpose/` (`config.yaml`, `xenium_breast.yaml`), and the `bidcell` section
+  of this config overrides them.
 
-## Reusing a completed BIDCell run
+## 2. Make the figures
 
-Set `bidcell.existing_timestamp` in `pipeline/config.yaml` to the exact
-completed run's directory name, for example `2026_11_02_22_19_14`, and keep
-`test_epoch` / `test_step` consistent with that run. This selects the CPU-only
-`bidcell_reuse_bidcell` rule instead of GPU training. The selected run must
-have used the current Xenium nuclear masks, transcript data and model settings.
-Leave the value `null` to run training. Inspect the dry-run before submission.
-The reuse step is a shell rule: Snakemake tracks its command changes without
-repeatedly comparing a Python script's modification time to older symlink targets.
+Use the notebook environment `segtraq_notebooks`, created from
+`01_simulation_analysis/pipeline/envs/segtraq.yaml`; it runs the notebooks of all chapters. Create it
+once (skip the first line if it already exists):
 
-The segmentation module publishes fixed paths under
-`<bidcell_work_root>/results/` for `segmentation.tif`,
-`transcripts.csv`, `cell_gene_matrix.csv` and `centroids.csv`. Large existing
-labels and matrix files are exposed through symlinks. Centroids are separate;
-the matrix is not rewritten. The SpatialData adapter checks transcript-derived
-counts against the matrix and joins centroids by cell ID. Reference raw counts
-are read from `.X`, matching the shared reference builder.
+```bash
+mamba env create -n segtraq_notebooks -f ../../01_simulation_analysis/pipeline/envs/segtraq.yaml   # once
+conda activate segtraq_notebooks
+cd ../notebooks
+jupyter nbconvert --to notebook --execute --inplace fig4.ipynb ed_fig10_unassigned_area.ipynb
+```
 
-BIDCell model/nuclear defaults remain in `../bidcell_wo_cellpose/config/`;
-the comparison config's `bidcell` section overrides its training settings.
-The runtime affine template supplies pixel sizes instead of hardcoded export
-scales. SpatialData shapes, points and centroids are stored in microns.
+| Figure | Notebook |
+|---|---|
+| Fig. 4 | `fig4.ipynb` |
+| Ext. Data Fig. 10: signal loss and cell size per cell type | `ed_fig10_unassigned_area.ipynb` |
+
+The notebooks read the results location from `pipeline/config.yaml`. The
+`SEGTRAQ_SEGCOMP_RESULTS` environment variable overrides it.
 
 ## Validation
 
-Run `snakemake --dry-run --profile profile/` from the pipeline directory to check
-dependencies. The coordinate/gene join was verified against all 9,608,917 Segger
-transcripts in the original export, with no missing or ambiguous matches.
+The Segger converter restores transcript z by joining on (x, y, gene). On the
+original export, this matched all 9,608,917 Segger transcripts one-to-one,
+with no missing or ambiguous matches.

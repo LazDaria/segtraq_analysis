@@ -1,10 +1,16 @@
-import numpy as np
+import os
+import tempfile
+
+# Numba caches compiled functions next to the package by default; the two SegTraQ jobs run in parallel
+# and a shared cache on network storage can fail with "Stale file handle". Use a job-local cache.
+os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(os.environ.get("TMPDIR", tempfile.gettempdir()), "numba-cache"))
+
 import scanpy as sc
 import spatialdata as sd
 import segtraq
 
 
-method = snakemake.params.method
+method = snakemake.wildcards.method
 dataset = snakemake.wildcards.dataset
 
 sdata = sd.read_zarr(snakemake.input.sdata)

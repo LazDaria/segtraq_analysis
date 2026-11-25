@@ -1,5 +1,7 @@
 paths:
-    data_path: "data/"
+    # relative to this pipeline directory; ../../data is the repository-level
+    # symlink to /g/huber/projects/SegTraQ
+    data_path: "../../data/03_multi_sample_analysis/"
 geo_urls:
     GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx_exprMat_file.csv.gz: "https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSM9046088&format=file&file=GSM9046088%5FLung%5FAdenocarcinoma%5FTMA1%5FCosMx%5FexprMat%5Ffile%2Ecsv%2Egz"
     GSM9046088_Lung_Adenocarcinoma_TMA1_CosMx_fov_positions_file.csv.gz: "https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSM9046088&format=file&file=GSM9046088%5FLung%5FAdenocarcinoma%5FTMA1%5FCosMx%5Ffov%5Fpositions%5Ffile%2Ecsv%2Egz"

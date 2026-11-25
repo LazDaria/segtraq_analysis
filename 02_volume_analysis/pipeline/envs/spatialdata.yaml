@@ -8,4 +8,10 @@ dependencies:
   - pip
 
   - pip:
-      - "spatialdata[extra]"
+      # pinned to the versions of the last working run; pandas 3 breaks gpd.sjoin on SpatialData
+      # elements (it compares the elements' transformations stored in .attrs while joining)
+      - spatialdata==0.8.0
+      - spatialdata-io==0.7.1
+      - pandas==2.3.3
+      # spatialdata[extra] is not used: it also installs napari with Qt bindings, which the scripts do not need
+      # and which can fail to install (PyQt6 is built from source when no compatible wheel exists)
