@@ -33,7 +33,7 @@ def crop(sdata):
 sdata = spatialdata_io.visium_hd(
     snakemake.params.dataset_dir,
     load_nucleus_segmentations=True,
-    filtered_counts_file=False,
+    filtered_counts_file=False, #read all transcripts including those off-tissue to match proseg
     bin_size=2,
 )
 
