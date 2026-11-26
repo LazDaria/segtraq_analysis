@@ -29,8 +29,8 @@ on each segmentation.
   notebooks/    one notebook per figure + seg_comparison_utils.py
 ```
 
-All outputs go to `../data/04_segmentation_method_comparison/`. `../data` is a
-symlink to `/g/huber/projects/SegTraQ`:
+All outputs go to `../data/04_segmentation_method_comparison/`, in the `data/` folder at the repository
+root (see the [main README](../README.md#data-folder)):
 
 ```text
 data/04_segmentation_method_comparison/

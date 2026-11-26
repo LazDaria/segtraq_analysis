@@ -1,5 +1,5 @@
-# Relative to this pipeline directory; ../../data is the repository-level
-# symlink to /g/huber/projects/SegTraQ.
+# Relative to this pipeline directory; ../../data is the data/ folder at the
+# repository root (see the main README).
 paths:
     xenium_path: "../../data/02_volume_analysis/Xenium_Mouse_Brain/"
     proseg_path: "../../data/02_volume_analysis/Xenium_Mouse_Brain/proseg_output"

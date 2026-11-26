@@ -32,8 +32,8 @@ SegTraQ v0.0.8 runs all modules, with these settings:
   notebooks/   fig5.ipynb, ed_fig11_visium_hd_contamination.ipynb
 ```
 
-All outputs go to `../data/05_sequencing_based/`. `../data` is a symlink to
-`/g/huber/projects/SegTraQ`:
+All outputs go to `../data/05_sequencing_based/`, in the `data/` folder at the repository
+root (see the [main README](../README.md#data-folder)):
 
 ```text
 data/05_sequencing_based/

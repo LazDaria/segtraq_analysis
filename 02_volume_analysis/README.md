@@ -22,8 +22,8 @@ Allen Brain Cell Atlas WMB-10Xv3 reference. SegTraQ runs on:
   notebooks/    one notebook per figure
 ```
 
-All outputs go to `../data/02_volume_analysis/`. `../data` is a symlink to
-`/g/huber/projects/SegTraQ`:
+All outputs go to `../data/02_volume_analysis/`, in the `data/` folder at the repository
+root (see the [main README](../README.md#data-folder)):
 
 ```text
 data/02_volume_analysis/

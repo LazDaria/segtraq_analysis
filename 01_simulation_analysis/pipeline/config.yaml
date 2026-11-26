@@ -1,4 +1,4 @@
-# Relative to this pipeline directory; ../../data is the repository-level
-# symlink to /g/huber/projects/SegTraQ.
+# Relative to this pipeline directory; ../../data is the data/ folder at the
+# repository root (see the main README).
 output_root: ../../data/01_simulation_analysis
 seed: 42
