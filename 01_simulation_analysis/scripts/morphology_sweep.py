@@ -664,7 +664,7 @@ def initialize_segtraq(sdata: sd.SpatialData) -> segtraq.SegTraQ:
         tables_area_key=None,
         tables_centroid_x_key=None,
         tables_centroid_y_key=None,
-        filter_kwargs={"min_qv": None, "control_prefixes": ["hk_"]},
+        filter_kwargs={"min_qv": None}, 
     )
 
 

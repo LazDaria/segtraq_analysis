@@ -222,7 +222,7 @@ def run_segtraq(sdata, adata_ref, markers):
         tables_area_key=None,
         tables_centroid_x_key=None,
         tables_centroid_y_key=None,
-        filter_kwargs={"min_qv": None}, #we deliberately leave the hk_genes in to introduce shared zeros between regions (more realistic)
+        filter_kwargs={"min_qv": None}, 
     )
 
 

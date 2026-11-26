@@ -76,11 +76,3 @@ jupyter nbconvert --to notebook --execute --inplace fig2.ipynb ed_fig7_volume_pr
 arranged into the figure outside the notebook. Setting the
 `SEGTRAQ_VOLUME_DATA` environment variable points the notebooks at a
 different output directory.
-
-## Notes
-
-- `scripts/05_run_segtraq.py` runs SegTraQ's baseline, supervised and volume
-  modules, as described in Methods.
-- `scripts/01_create_reference.py` samples at most 500 cells per Allen
-  subclass, and cell types are transferred at the class level. Methods do not
-  mention the subsampling.

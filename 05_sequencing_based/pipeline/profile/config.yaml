@@ -15,10 +15,12 @@ set-resources:
         slurm_partition: bigmem
         mem_mb: 256G
     run_proseg:
+        slurm_partition: bigmem
         mem_mb: 256G
         runtime: 1500
         cpus_per_task: 32
     prepare_proseg:
+        slurm_partition: bigmem
         mem_mb: 256G
     prepare_evaluation_data:
         slurm_partition: bigmem

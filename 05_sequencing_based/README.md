@@ -108,24 +108,3 @@ jupyter nbconvert --to notebook --execute --inplace fig5.ipynb ed_fig11_visium_h
 
 The notebooks read `../../data/05_sequencing_based/`. The `SEGTRAQ_SEQ_DATA`
 environment variable overrides this folder.
-
-## Notes
-
-- Proseg keeps all bin counts in Visium HD mode. Both objects contain the
-  same 839,491,741 transcripts, so the unassigned percentages (15.3% vs
-  0.6%) are directly comparable.
-- Fig. 5f and the Results text disagree on the bin with the most transcripts.
-  The text says Proseg has higher marker balanced accuracy and lower RCTD
-  contamination "in all but the bin with the most transcripts". In that bin
-  (8,056–140,770 transcripts per cell), Proseg is still nominally better on
-  both metrics, but only by a tiny margin, well within the confidence bands:
-
-  | Metric | Visium HD | Proseg |
-  |---|---|---|
-  | marker balanced accuracy | 0.4964 | 0.4970 |
-  | RCTD contamination | 0.4482 | 0.4478 |
-
-  "Similar in the bin with the most transcripts" describes it more accurately.
-- Fig. 5 uses different method colours from Extended Data Fig. 11 and Fig. 4:
-  - Fig. 5: Visium HD `#cca02b`, Proseg `#0072b2`
-  - Ext. Data Fig. 11 and Fig. 4: default segmentation `#635F4A`, Proseg `#EB6E23`

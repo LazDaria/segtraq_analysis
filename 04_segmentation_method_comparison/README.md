@@ -39,7 +39,8 @@ data/04_segmentation_method_comparison/
     xenium/ proseg/ segger/  method outputs, SpatialData (*.zarr) and SegTraQ objects (*_segtraq.zarr)
     bidcell/                 BIDCell working directory (model_outputs/, results/, ...) and SpatialData
   archives/                  segtraq_segmentation_comparison_breast_breast_B2_B2.zip
-  figures/                   fig4.{png,svg}, ed_fig10_unassigned_area.{png,svg}
+  figures/                   fig4_{a,a_legend,b,...,g}.{png,svg} (one file per panel), ed_fig10_unassigned_area.{png,svg}
+  source_data/               data behind each panel: fig4_{a..g}.csv, ed_fig10_{a,b}.csv
 ```
 
 ## 1. Run the pipeline
@@ -100,7 +101,7 @@ jupyter nbconvert --to notebook --execute --inplace fig4.ipynb ed_fig10_unassign
 
 | Figure | Notebook |
 |---|---|
-| Fig. 4 | `fig4.ipynb` |
+| Fig. 4 (one file per panel, a–g, plus the cell-type legend of a) | `fig4.ipynb` |
 | Ext. Data Fig. 10: signal loss and cell size per cell type | `ed_fig10_unassigned_area.ipynb` |
 
 The notebooks read the results location from `pipeline/config.yaml`. The

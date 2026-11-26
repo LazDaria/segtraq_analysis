@@ -87,10 +87,3 @@ outside the notebooks. `fig3_d_no_baseline` is panel d computed without the
 five Baseline metrics, which are then excluded from both the isolation forest
 and the heatmap. Setting the `SEGTRAQ_MULTISAMPLE_DATA` environment variable
 points the notebooks at a different output directory.
-
-## Notes
-
-- **Number of low-depth FOVs: 9, not 7.** Nine FOVs have a median of fewer
-  than 100 transcripts per cell: 15 and 17–24. Fig. 3b and Extended Data
-  Fig. 8 show all nine. The manuscript text says "We found seven FOVs with a
-  median transcript count below 100" and needs to be corrected.

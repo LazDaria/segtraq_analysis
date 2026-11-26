@@ -18,6 +18,8 @@ set-resources:
     mem_mb: 128000
     slurm_partition: gpu-el8
     slurm_extra: "--gres=gpu:1"
+    # Segger's CUDA 12.1 environment cannot compile kernels for Blackwell GPUs (RTX PRO 6000 nodes)
+    constraint: "gpu=A100|gpu=H100|gpu=L40s|gpu=3090"
   export_segger_files:
     mem_mb: 32000
     slurm_partition: gpu-el8
@@ -74,3 +76,7 @@ set-resources:
     mem_mb: 64000
     slurm_partition: bigmem
     runtime: 6000
+  package_segtraq_zarrs:
+    mem_mb: 8000
+    slurm_partition: bigmem
+    runtime: 240

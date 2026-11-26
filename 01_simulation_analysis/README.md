@@ -83,16 +83,8 @@ the notebooks at a different output directory.
 
 - STPuppeteer is installed from a local clone at a pinned commit (see
   `pipeline/envs/segtraq.yaml`) until its repository is public.
-- The figure thresholds in Fig. 1b,e are set at the top of `fig1.ipynb` and are
-  the values used in the manuscript figure. The notebook also prints the
-  Gaussian-mixture thresholds of the current data (Methods) next to them for
-  comparison.
-- **Housekeeping genes are handled differently across the sweeps.** STPuppeteer
-  adds housekeeping genes (prefix `hk_`) that every cell type expresses: 50 in
-  the morphology and mixing sweeps, and 200 (loading 0.5) in the leakage sweep.
-  The morphology sweep removes them in SegTraQ
-  (`filter_kwargs={"control_prefixes": ["hk_"]}`). The leakage and mixing
-  sweeps keep them; for leakage this is deliberate, so that regions share
-  zeros as in real data. Gene counts and expression-based metrics are therefore
-  not directly comparable between the morphology sweep and the other two. The
-  Methods do not mention housekeeping genes.
+- The thresholds in Fig. 1b,e are set manually at the top of `fig1.ipynb` and
+  are for illustration only. Two-component Gaussian-mixture thresholds did not
+  fit: the IoU distribution has one mode per cell type, and for marker balanced
+  accuracy and nucleus-cell similarity one component collapses onto the peak
+  at 1 or 0.

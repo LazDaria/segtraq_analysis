@@ -8,10 +8,12 @@ dependencies:
   - pip
 
   - pip:
-      # pinned to the versions of the last working run; pandas 3 breaks gpd.sjoin on SpatialData
-      # elements (it compares the elements' transformations stored in .attrs while joining)
+      # Pinned to the versions of the last working run. With geopandas >= 1.2, a GeoDataFrame built from the
+      # computed transcripts keeps their 3D transformation in .attrs; gpd.sjoin then compares it with the 2D
+      # transformation of the cell polygons and fails (spatialdata Scale.__eq__: shapes (2,) vs (3,)).
       - spatialdata==0.8.0
       - spatialdata-io==0.7.1
       - pandas==2.3.3
+      - geopandas==1.1.4
       # spatialdata[extra] is not used: it also installs napari with Qt bindings, which the scripts do not need
       # and which can fail to install (PyQt6 is built from source when no compatible wheel exists)
