@@ -29,13 +29,15 @@ from matplotlib.lines import Line2D
 
 NOTEBOOK_DIR = Path(__file__).resolve().parent
 PIPELINE_DIR = NOTEBOOK_DIR.parent / "pipeline"
+REPO_ROOT = NOTEBOOK_DIR.parents[1]
 with (PIPELINE_DIR / "config.yaml").open() as handle:
     CONFIG = yaml.safe_load(handle)
 
 
 def _pipeline_path(path) -> Path:
     path = Path(os.path.expandvars(str(path))).expanduser()
-    return path if path.is_absolute() else (PIPELINE_DIR / path).resolve()
+    # normpath instead of resolve(), so that a data/ symlink is kept in the path
+    return path if path.is_absolute() else Path(os.path.normpath(PIPELINE_DIR / path))
 
 
 SAMPLE = CONFIG["sample"]["name"]
@@ -43,6 +45,15 @@ SAMPLE = CONFIG["sample"]["name"]
 RESULTS_ROOT = Path(os.environ.get("SEGTRAQ_SEGCOMP_RESULTS", _pipeline_path(CONFIG["paths"]["results_root"])))
 FIG_DIR = RESULTS_ROOT.parent / "figures"
 SOURCE_DATA_DIR = RESULTS_ROOT.parent / "source_data"   # data behind each panel, one CSV per panel
+
+
+def repo_relative(path) -> Path:
+    """``path`` relative to the repository root, for printing (absolute if it lies outside the repository)."""
+    path = Path(os.path.abspath(path))
+    try:
+        return path.relative_to(REPO_ROOT)
+    except ValueError:
+        return path
 
 # -----------------------------------------------------------------------------
 # Methods, cell types and colours
@@ -196,7 +207,7 @@ def save_panel(fig, name) -> Path:
     fig.savefig(FIG_DIR / f"{name}.png", facecolor="white")
     fig.savefig(FIG_DIR / f"{name}.svg", transparent=True)
     plt.close(fig)
-    print(f"Saved {FIG_DIR / name}.png/.svg")
+    print(f"Saved {repo_relative(FIG_DIR / name)}.png/.svg")
     return FIG_DIR / f"{name}.png"
 
 

@@ -1,6 +1,6 @@
 # Shared inputs and method results are grouped under one experiment directory.
-# Relative to this pipeline directory; ../../data is the repository-level symlink
-# to /g/huber/projects/SegTraQ.
+# Relative to this pipeline directory; ../../data is the data/ folder at the
+# repository root (see the main README).
 paths:
   shared_work_root: ../../data/04_segmentation_method_comparison/data
   results_root: ../../data/04_segmentation_method_comparison/segmentation_results

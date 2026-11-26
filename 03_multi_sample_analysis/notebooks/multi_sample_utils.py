@@ -17,13 +17,23 @@ import spatialdata as sd
 # -----------------------------------------------------------------------------
 
 NOTEBOOK_DIR = Path(__file__).resolve().parent
-# Repository-level ``data`` symlink -> /g/huber/projects/SegTraQ.
+REPO_ROOT = NOTEBOOK_DIR.parents[1]
+# ``data/`` folder at the repository root (see the main README).
 # SEGTRAQ_MULTISAMPLE_DATA overrides it, e.g. to test the notebooks on another run.
 DATA_DIR = Path(os.environ.get("SEGTRAQ_MULTISAMPLE_DATA",
-                               NOTEBOOK_DIR.parents[1] / "data" / "03_multi_sample_analysis"))
+                               REPO_ROOT / "data" / "03_multi_sample_analysis"))
 ZARR_DIR = DATA_DIR / "segtraq_zarrs"                       # one SegTraQ-annotated zarr per FOV
 FOV_BOUNDS_CSV = DATA_DIR / "fov_metadata" / "fov_bounds.csv"  # FOV positions on the TMA
 FIG_DIR = DATA_DIR / "figures"
+
+
+def repo_relative(path) -> Path:
+    """``path`` relative to the repository root, for printing (absolute if it lies outside the repository)."""
+    path = Path(os.path.abspath(path))
+    try:
+        return path.relative_to(REPO_ROOT)
+    except ValueError:
+        return path
 
 # -----------------------------------------------------------------------------
 # Analysis settings shared by the figures
@@ -73,7 +83,7 @@ def save_figure(fig, name: str, dpi: int = 300, **savefig_kwargs) -> Path:
     for suffix in ("png", "svg"):
         fig.savefig(FIG_DIR / f"{name}.{suffix}", dpi=dpi, **kwargs)
     plt.close(fig)
-    print(f"Saved {FIG_DIR / name}.png/.svg")
+    print(f"Saved {repo_relative(FIG_DIR / name)}.png/.svg")
     return FIG_DIR / f"{name}.png"
 
 

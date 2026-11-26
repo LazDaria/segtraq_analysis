@@ -26,16 +26,26 @@ from sklearn.mixture import GaussianMixture
 # -----------------------------------------------------------------------------
 
 NOTEBOOK_DIR = Path(__file__).resolve().parent
-# Repository-level ``data`` symlink -> /g/huber/projects/SegTraQ.
+REPO_ROOT = NOTEBOOK_DIR.parents[1]
+# ``data/`` folder at the repository root (see the main README).
 # SEGTRAQ_SIM_DATA overrides it, e.g. to test the notebooks on another run.
 DATA_DIR = Path(
     os.environ.get(
         "SEGTRAQ_SIM_DATA",
-        NOTEBOOK_DIR.parents[1] / "data" / "01_simulation_analysis",
+        REPO_ROOT / "data" / "01_simulation_analysis",
     )
 )
 FIG_DIR = DATA_DIR / "figures"
 RC_FILE = NOTEBOOK_DIR / "pub_matplotlib_rc.ini"
+
+
+def repo_relative(path) -> Path:
+    """``path`` relative to the repository root, for printing (absolute if it lies outside the repository)."""
+    path = Path(os.path.abspath(path))
+    try:
+        return path.relative_to(REPO_ROOT)
+    except ValueError:
+        return path
 
 # -----------------------------------------------------------------------------
 # SpatialData keys (as written by ../scripts/*_sweep.py)
@@ -113,7 +123,7 @@ def save_figure(fig, name: str, dpi: int = 300) -> Path:
     for suffix in ("png", "svg"):
         fig.savefig(FIG_DIR / f"{name}.{suffix}", dpi=dpi, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
-    print(f"Saved {FIG_DIR / name}.png/.svg")
+    print(f"Saved {repo_relative(FIG_DIR / name)}.png/.svg")
     return FIG_DIR / f"{name}.png"
 
 

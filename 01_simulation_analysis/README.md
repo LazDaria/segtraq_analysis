@@ -23,8 +23,8 @@ SegTraQ v0.0.8. There are three sweeps:
   notebooks/    one notebook per figure + plotting_utils.py
 ```
 
-All outputs go to `../data/01_simulation_analysis/`. `../data` is a symlink to
-`/g/huber/projects/SegTraQ`:
+All outputs go to `../data/01_simulation_analysis/`, in the `data/` folder at the repository
+root (see the [main README](../README.md#data-folder)):
 
 ```text
 data/01_simulation_analysis/

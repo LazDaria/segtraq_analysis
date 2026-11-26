@@ -23,8 +23,8 @@ low-quality samples"*: Fig. 3 and Extended Data Figs. 8 and 9.
   notebooks/    one notebook per figure + multi_sample_utils.py
 ```
 
-All outputs go to `../data/03_multi_sample_analysis/`. `../data` is a symlink to
-`/g/huber/projects/SegTraQ`:
+All outputs go to `../data/03_multi_sample_analysis/`, in the `data/` folder at the repository
+root (see the [main README](../README.md#data-folder)):
 
 ```text
 data/03_multi_sample_analysis/
