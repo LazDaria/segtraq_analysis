@@ -1,0 +1,65 @@
+# Simulation study (manuscript Results chapter 1).
+#
+# Runs the three STPuppeteer simulation sweeps and evaluates every condition
+# with SegTraQ. Outputs go to <output_root>/<sweep>/; each sweep writes a
+# manifest.csv last, which serves as the rule output. Each sweep is then
+# zipped into <output_root>/archives/ for publication.
+#
+#   snakemake -n --profile profile   # dry run
+#   snakemake --profile profile      # submit to SLURM
+
+from pathlib import Path
+
+configfile: "config.yaml"
+
+localrules:
+    all,
+
+OUT = Path(config["output_root"])
+SEED = config["seed"]
+SWEEPS = ["leakage", "mixing", "morphology"]
+
+
+rule all:
+    input:
+        expand(OUT / "archives" / "segtraq_simulation_{sweep}.zip", sweep=SWEEPS),
+
+
+rule sweep:
+    output:
+        OUT / "{sweep}" / "manifest.csv",
+    params:
+        script=lambda wc: f"../scripts/{wc.sweep}_sweep.py",
+        outdir=lambda wc: OUT / wc.sweep,
+        seed=SEED,
+    log:
+        "logs/{sweep}.log",
+    conda:
+        "envs/segtraq.yaml"
+    wildcard_constraints:
+        sweep="|".join(SWEEPS),
+    shell:
+        "python {params.script} --output-dir {params.outdir} --seed {params.seed} > {log} 2>&1"
+
+
+rule package:
+    input:
+        OUT / "{sweep}" / "manifest.csv",
+    output:
+        OUT / "archives" / "segtraq_simulation_{sweep}.zip",
+    params:
+        sweep_dir=lambda wc: OUT / wc.sweep,
+        seed=SEED,
+    log:
+        "logs/package_{sweep}.log",
+    conda:
+        "envs/segtraq.yaml"
+    wildcard_constraints:
+        sweep="|".join(SWEEPS),
+    resources:
+        runtime=30,
+        cpus_per_task=1,
+        mem_mb=4000,
+    shell:
+        "python ../scripts/package_sweep.py --sweep {wildcards.sweep} --sweep-dir {params.sweep_dir}"
+        " --output {output} --seed {params.seed} > {log} 2>&1"

@@ -57,3 +57,14 @@ proseg_specific_analysis/notebooks/tmp.h5ad
 proseg_specific_analysis/notebooks/tmp.h5Seurat
 04_segmentation_method_comparison/pipeline/tools/segger/
 04_segmentation_method_comparison/notebooks/figures/data.tar.gz
+
+# Snakemake logs
+**/pipeline/logs/
+
+# Debug output written by Proseg (membership) and RAPIDS/Segger (rmm) into the working directory
+**/membership_debug.txt
+**/rebalanced_membership_debug.txt
+**/rmm_log.txt
+
+# temporary pip requirements written by conda/mamba env create
+**/condaenv.*.requirements.txt

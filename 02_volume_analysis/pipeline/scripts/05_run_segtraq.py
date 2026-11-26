@@ -45,12 +45,4 @@ else:
     st.run_volume(cell_type_key="transferred_cell_type", run_ovrlpy=True)
 print("Volume complete.")
 
-# point statistics
-st.run_point_statistics()
-print("Point statistics complete.")
-
-# clustering stability
-st.run_clustering_stability(cell_type_key="transferred_cell_type")
-print("Clustering stability complete.")
-
 st.sdata.write(output_path, overwrite=True)

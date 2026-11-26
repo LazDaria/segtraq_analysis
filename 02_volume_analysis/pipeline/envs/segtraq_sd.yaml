@@ -12,4 +12,4 @@ dependencies:
     - pynndescent==0.6.0
     - umap-learn==0.5.12
     - leidenalg
-    - -e /home/lazic/src/SegTraQ[rctd]
+    - "segtraq[rctd] @ git+https://github.com/LazDaria/SegTraQ.git@v0.0.8"

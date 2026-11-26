@@ -1,0 +1,150 @@
+"""BIDCell segmentation using prepared transcripts, references and Xenium nuclei."""
+import os
+
+configfile: "config.yaml"
+
+
+def p(path):
+    return os.path.expandvars(os.path.expanduser(str(path)))
+
+
+WORK_ROOT = p(config["paths"]["work_root"])
+BIDCELL_DIR = WORK_ROOT
+RESULTS_DIR = f"{BIDCELL_DIR}/results"
+INPUTS = {key: p(value) for key, value in config["inputs"].items()}
+TEMPLATE = workflow.source_path("xenium_breast.yaml")
+NUCLEI_TIF = f"{BIDCELL_DIR}/nuclei_xenium.tif"
+NUCLEI_ID_MAP = f"{BIDCELL_DIR}/nuclei_xenium_id_map.csv"
+DAPI_RESIZED = f"{BIDCELL_DIR}/dapi_resized.tif"
+BIDCELL_TIMESTAMP = f"{BIDCELL_DIR}/.bidcell_timestamp"
+SEGMENTATION = f"{RESULTS_DIR}/segmentation.tif"
+PROCESSED_TRANSCRIPTS = f"{RESULTS_DIR}/transcripts.csv"
+CELL_GENE_MATRIX = f"{RESULTS_DIR}/cell_gene_matrix.csv"
+CENTROIDS = f"{RESULTS_DIR}/centroids.csv"
+FINAL_DONE = f"{BIDCELL_DIR}/.segmentation_complete"
+EXISTING_TIMESTAMP = config["bidcell"].get("existing_timestamp")
+
+
+rule all:
+    input:
+        FINAL_DONE
+
+
+rule prepare_xenium_nuclei:
+    input:
+        template=TEMPLATE,
+        morphology=INPUTS["morphology"],
+        boundaries=INPUTS["nucleus_boundaries"],
+    output:
+        nuclei=NUCLEI_TIF,
+        id_map=NUCLEI_ID_MAP,
+        dapi=DAPI_RESIZED,
+    params:
+        pad_bottom=config["preprocessing"].get("nuclei_pad_bottom", 4),
+    conda:
+        "envs/nuclei.yaml"
+    script:
+        "scripts/01-prepare_xenium_nuclei.py"
+
+
+if EXISTING_TIMESTAMP:
+    # Explicitly select a completed no-Cellpose run; never guess the latest run.
+    rule reuse_bidcell:
+        input:
+            segmentation=f"{BIDCELL_DIR}/model_outputs/{EXISTING_TIMESTAMP}/test_output/epoch_{config['bidcell'].get('test_epoch', 2)}_step_{config['bidcell'].get('test_step', 4000)}_connected.tif",
+            transcripts=f"{BIDCELL_DIR}/transcripts_processed.csv",
+        output:
+            timestamp=BIDCELL_TIMESTAMP,
+            segmentation=SEGMENTATION,
+            transcripts=PROCESSED_TRANSCRIPTS,
+        params:
+            timestamp=str(EXISTING_TIMESTAMP),
+        conda:
+            "envs/preprocessing.yaml"
+        # Script mtime checks follow symlinks to older files and would rerun forever.
+        shell:
+            r"""
+            mkdir -p "$(dirname {output.segmentation:q})"
+            ln -s "$(realpath -e {input.segmentation:q})" {output.segmentation:q}
+            ln -s "$(realpath -e {input.transcripts:q})" {output.transcripts:q}
+            printf '%s\n' {params.timestamp:q} > {output.timestamp:q}
+            """
+else:
+    rule run_bidcell:
+        input:
+            template=TEMPLATE,
+            nuclei=NUCLEI_TIF,
+            dapi=DAPI_RESIZED,
+            transcripts=INPUTS["transcripts"],
+            reference=INPUTS["reference"],
+            positive_markers=INPUTS["positive_markers"],
+            negative_markers=INPUTS["negative_markers"],
+        output:
+            timestamp=BIDCELL_TIMESTAMP,
+            segmentation=SEGMENTATION,
+            transcripts=PROCESSED_TRANSCRIPTS,
+        params:
+            data_dir=BIDCELL_DIR,
+            total_epochs=config["bidcell"].get("total_epochs", 2),
+            total_steps=config["bidcell"].get("total_steps", 4000),
+            test_epoch=config["bidcell"].get("test_epoch", 2),
+            test_step=config["bidcell"].get("test_step", 4000),
+            runtime_config=f"{WORK_ROOT}/xenium_breast.runtime.yaml",
+        threads: 32
+        conda:
+            "envs/bidcell.yaml"
+        script:
+            "scripts/02-run_bidcell.py"
+
+
+rule make_cell_gene_matrix:
+    input:
+        timestamp=BIDCELL_TIMESTAMP,
+        segmentation=SEGMENTATION,
+        processed_transcripts=PROCESSED_TRANSCRIPTS,
+        nuclei=NUCLEI_TIF,
+        template=TEMPLATE,
+        transcripts=INPUTS["transcripts"],
+        reference=INPUTS["reference"],
+        positive_markers=INPUTS["positive_markers"],
+        negative_markers=INPUTS["negative_markers"],
+    output:
+        runtime_config=f"{WORK_ROOT}/xenium_breast.matrix.runtime.yaml",
+        matrix=CELL_GENE_MATRIX,
+    params:
+        data_dir=BIDCELL_DIR,
+        total_epochs=config["bidcell"].get("total_epochs", 2),
+        total_steps=config["bidcell"].get("total_steps", 4000),
+        test_epoch=config["bidcell"].get("test_epoch", 2),
+        test_step=config["bidcell"].get("test_step", 4000),
+    threads: config["bidcell"].get("cell_gene_matrix_cpus", 4)
+    conda:
+        "envs/bidcell.yaml"
+    script:
+        "scripts/03-make_cell_gene_matrix.py"
+
+
+rule get_centroids:
+    input:
+        segmentation=SEGMENTATION,
+    output:
+        centroids=CENTROIDS,
+    threads: 1
+    conda:
+        "envs/preprocessing.yaml"
+    script:
+        "scripts/04-get_centroids.py"
+
+
+rule finalize:
+    input:
+        segmentation=SEGMENTATION,
+        nuclei=NUCLEI_TIF,
+        id_map=NUCLEI_ID_MAP,
+        transcripts=PROCESSED_TRANSCRIPTS,
+        matrix=CELL_GENE_MATRIX,
+        centroids=CENTROIDS,
+    output:
+        done=touch(FINAL_DONE),
+    shell:
+        "touch {output.done:q}"

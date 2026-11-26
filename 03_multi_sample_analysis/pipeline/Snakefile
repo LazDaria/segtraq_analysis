@@ -1,3 +1,12 @@
+# Multi-sample analysis (manuscript Results chapter 3: Fig. 3, Extended Data Figs. 8, 9).
+#
+# Downloads the CosMx lung adenocarcinoma TMA 1 from GEO and the scRNA-seq reference,
+# splits the TMA into one SpatialData object per FOV, runs SegTraQ on every FOV and
+# zips the SegTraQ-annotated objects for publication.
+#
+#   snakemake -n --profile profile   # dry run
+#   snakemake --profile profile      # submit to SLURM
+
 configfile: "config.yaml"
 
 data_path = config["paths"]["data_path"]
@@ -24,7 +33,8 @@ rule all:
         expand(data_path + "data_from_geo/{filename}", filename=[f.replace(".gz", "") for f in geo_urls.keys()]),
         data_path + "fov_metadata/fov_bounds.csv",
         data_path + "rna_seq/lung_adenocarcinoma_scrnaseq.h5ad",
-        get_segtraq_outputs
+        get_segtraq_outputs,
+        data_path + "archives/segtraq_multisample_cosmx_tma1.zip",
 
 
 rule download_and_unzip:
@@ -82,3 +92,15 @@ rule run_segtraq:
         "envs/env_2.yaml"
     script:
         "scripts/02_run_segtraq.py"
+
+
+rule package_segtraq_zarrs:
+    input:
+        zarrs = get_segtraq_outputs,
+        fov_bounds = data_path + "fov_metadata/fov_bounds.csv"
+    output:
+        archive = data_path + "archives/segtraq_multisample_cosmx_tma1.zip"
+    conda:
+        "envs/env_2.yaml"
+    script:
+        "scripts/03_package_segtraq_zarrs.py"

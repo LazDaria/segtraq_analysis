@@ -1,44 +1,27 @@
 paths:
-  data_path: "data/"
+  # Downloads and results go to <data_path>/<dataset>/ (relative to this pipeline folder).
+  data_path: "../../data/05_sequencing_based/"
+  archive_path: "../../data/05_sequencing_based/archives"
 
+# Visium HD Human Ovarian Cancer (fresh frozen), Space Ranger v4.0.1.
+# Only the files read by spatialdata-io (binned and segmented outputs, spatial folder, feature slice file)
+# and by Proseg (barcode mappings) are downloaded.
 visium_datasets:
   Visium_HD_Human_Ovarian_Cancer_FF:
     urls:
       Visium_HD_Human_Ovarian_Cancer_FF_barcode_mappings.parquet: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_barcode_mappings.parquet"
       Visium_HD_Human_Ovarian_Cancer_FF_binned_outputs.tar.gz: "https://s3-us-west-2.amazonaws.com/10x.files/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_binned_outputs.tar.gz"
-      Visium_HD_Human_Ovarian_Cancer_FF_cloupe_008um.cloupe: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_cloupe_008um.cloupe"
-      Visium_HD_Human_Ovarian_Cancer_FF_cloupe_cell.cloupe: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_cloupe_cell.cloupe"
       Visium_HD_Human_Ovarian_Cancer_FF_feature_slice.h5: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_feature_slice.h5"
-      Visium_HD_Human_Ovarian_Cancer_FF_metrics_summary.csv: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_metrics_summary.csv"
-      Visium_HD_Human_Ovarian_Cancer_FF_molecule_info.h5: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_molecule_info.h5"
       Visium_HD_Human_Ovarian_Cancer_FF_segmented_outputs.tar.gz: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_segmented_outputs.tar.gz"
       Visium_HD_Human_Ovarian_Cancer_FF_spatial.tar.gz: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_spatial.tar.gz"
-      Visium_HD_Human_Ovarian_Cancer_FF_web_summary.html: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_Human_Ovarian_Cancer_FF/Visium_HD_Human_Ovarian_Cancer_FF_web_summary.html"
 
-  Visium_HD_3prime_Human_Ovarian_Cancer_FF:
-    urls:
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_barcode_mappings.parquet: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_barcode_mappings.parquet"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_binned_outputs.tar.gz: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_binned_outputs.tar.gz"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_cloupe_008um.cloupe: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_cloupe_008um.cloupe"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_cloupe_cell.cloupe: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_cloupe_cell.cloupe"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_feature_slice.h5: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_feature_slice.h5"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_metrics_summary.csv: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_metrics_summary.csv"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_molecule_info.h5: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_molecule_info.h5"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_segmented_outputs.tar.gz: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_segmented_outputs.tar.gz"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_spatial.tar.gz: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_spatial.tar.gz"
-      Visium_HD_3prime_Human_Ovarian_Cancer_FF_web_summary.html: "https://cf.10xgenomics.com/samples/spatial-exp/4.0.1/Visium_HD_3prime_Human_Ovarian_Cancer_FF/Visium_HD_3prime_Human_Ovarian_Cancer_FF_web_summary.html"
+# Single-cell reference: 17k Ovarian Cancer scFFPE (filtered count matrix and cell type annotation).
+scrna_dataset: 17k_Ovarian_Cancer_scFFPE
+scrna_urls:
+  17k_Ovarian_Cancer_scFFPE_count_filtered_feature_bc_matrix.tar.gz: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_count_filtered_feature_bc_matrix.tar.gz"
+  FLEX_Ovarian_Barcode_Cluster_Annotation.csv: "https://cf.10xgenomics.com/supp/cell-exp/FLEX_Ovarian_Barcode_Cluster_Annotation.csv"
 
-scrna_datasets:
-  17k_Ovarian_Cancer_scFFPE:
-    urls:
-      17k_Ovarian_Cancer_scFFPE_count_filtered_feature_bc_matrix.h5: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_count_filtered_feature_bc_matrix.h5"
-      17k_Ovarian_Cancer_scFFPE_count_filtered_feature_bc_matrix.tar.gz: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_count_filtered_feature_bc_matrix.tar.gz"
-      17k_Ovarian_Cancer_scFFPE_count_analysis.tar.gz: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_count_analysis.tar.gz"
-      17k_Ovarian_Cancer_scFFPE_count_summary.json: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_count_summary.json"
-      17k_Ovarian_Cancer_scFFPE_web_summary.html: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_web_summary.html"
-      17k_Ovarian_Cancer_scFFPE_count_cloupe.cloupe: "https://cf.10xgenomics.com/samples/cell-exp/8.0.1/17k_Ovarian_Cancer_scFFPE/17k_Ovarian_Cancer_scFFPE_count_cloupe.cloupe"
-      FLEX_Ovarian_Barcode_Cluster_Annotation.csv: "https://cf.10xgenomics.com/supp/cell-exp/FLEX_Ovarian_Barcode_Cluster_Annotation.csv"
-
+# Optional crop for testing (full-resolution pixels); the manuscript uses the whole section.
 crop:
   enabled: false
   xmin: 10000

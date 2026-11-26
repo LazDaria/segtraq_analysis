@@ -1,0 +1,25 @@
+# Standalone segmentation: all inputs must already exist.
+# The comparison pipeline overrides these paths when importing this workflow.
+# Standalone defaults are relative to this folder (repository-level data symlink).
+paths:
+  work_root: ../../../../data/04_segmentation_method_comparison/segmentation_results/bidcell
+
+inputs:
+  transcripts: ../../../../data/04_segmentation_method_comparison/data/preprocessed/transcripts.csv.gz
+  nucleus_boundaries: ../../../../data/04_segmentation_method_comparison/data/xenium/nucleus_boundaries.parquet
+  morphology: ../../../../data/04_segmentation_method_comparison/data/xenium/morphology.ome.tif
+  reference: ../../../../data/04_segmentation_method_comparison/data/reference/prepared/reference_Janesick_breastCancer_Chromium.csv
+  positive_markers: ../../../../data/04_segmentation_method_comparison/data/reference/prepared/positive_marker_list_Janesick_breastCancer_Chromium.csv
+  negative_markers: ../../../../data/04_segmentation_method_comparison/data/reference/prepared/negative_marker_list_Janesick_breastCancer_Chromium.csv
+
+preprocessing:
+  nuclei_pad_bottom: 4
+
+bidcell:
+  total_epochs: 2
+  total_steps: 4000
+  test_epoch: 2
+  test_step: 4000
+  cell_gene_matrix_cpus: 4
+  # Set the exact timestamp of a completed run to publish it without GPU training.
+  existing_timestamp: null

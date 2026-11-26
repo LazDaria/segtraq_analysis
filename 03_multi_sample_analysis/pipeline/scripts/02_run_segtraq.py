@@ -1,3 +1,10 @@
+import os
+import tempfile
+
+# numba caches compiled functions next to the installed package by default, i.e. in the shared conda
+# environment; parallel jobs writing there at the same time fail with "Stale file handle" on NFS.
+os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(os.environ.get("TMPDIR", tempfile.gettempdir()), "numba-cache"))
+
 import segtraq
 import spatialdata as sd
 import scanpy as sc

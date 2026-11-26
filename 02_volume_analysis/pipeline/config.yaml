@@ -1,4 +1,7 @@
+# Relative to this pipeline directory; ../../data is the repository-level
+# symlink to /g/huber/projects/SegTraQ.
 paths:
-    xenium_path: "data/Xenium_Mouse_Brain/"
-    proseg_path: "data/Xenium_Mouse_Brain/proseg_output"
-    reference_path: "data/scRNAseq_Mouse_Brain/"
+    xenium_path: "../../data/02_volume_analysis/Xenium_Mouse_Brain/"
+    proseg_path: "../../data/02_volume_analysis/Xenium_Mouse_Brain/proseg_output"
+    reference_path: "../../data/02_volume_analysis/scRNAseq_Mouse_Brain/"
+    archive_path: "../../data/02_volume_analysis/archives/"

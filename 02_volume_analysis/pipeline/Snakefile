@@ -1,3 +1,14 @@
+# Volume analysis (manuscript Results chapter 2: Fig. 2 and Extended Data Fig. 7).
+#
+# Proseg (v3.2.0, default parameters = with repositioning, 3D voxel layers) on the
+# Xenium mouse brain dataset, SegTraQ on the 3D segmentation and on two 2D
+# projections of its cell boundaries ("2D proj.": transcripts assigned in 3D;
+# "2D proj. all": all transcripts). The three SegTraQ-annotated objects are zipped
+# into <archive_path> for publication.
+#
+#   snakemake -n --profile profile   # dry run
+#   snakemake --profile profile      # submit to SLURM
+
 configfile: "config.yaml"
 
 import os
@@ -5,34 +16,42 @@ import os
 xenium_path = config["paths"]["xenium_path"]
 proseg_path = config["paths"]["proseg_path"]
 reference_path = config["paths"]["reference_path"]
+archive_path = config["paths"]["archive_path"]
 
+# Proseg default parameters (with repositioning, 3D) are used in the manuscript.
+# run_proseg also supports "with_repositioning_no_3d", "no_repositioning_with_3d"
+# and "no_repositioning_no_3d" (see its params) if these are added here.
 PROSEG_MODES = [
     "with_repositioning_with_3d",
-    "with_repositioning_no_3d",
-    "no_repositioning_with_3d",
-    "no_repositioning_no_3d",
 ]
 
-REASSIGN_PAIRS = {
-    "with_repositioning": {
-        "mode_2d": "with_repositioning_no_3d",
-        "mode_3d": "with_repositioning_with_3d",
-    },
-    "no_repositioning": {
-        "mode_2d": "no_repositioning_no_3d",
-        "mode_3d": "no_repositioning_with_3d",
-    },
-}
-
+# 2D projections of the 3D segmentation: {pair: 3D proseg mode}
 PROJECT_2D_MODES = {
     "with_repositioning": "with_repositioning_with_3d",
-    "no_repositioning": "no_repositioning_with_3d",
+}
+
+# Published SegTraQ objects: archive name -> (zarr, description)
+ARCHIVES = {
+    "3d": (
+        os.path.join(proseg_path, "with_repositioning_with_3d", "xenium_mouse_brain_proseg3_segtraq.zarr"),
+        "3D (Proseg cells in 4 z layers)",
+    ),
+    "2d_proj": (
+        os.path.join(proseg_path, "projected_2d", "with_repositioning",
+                     "xenium_mouse_brain_proseg3_segtraq_projected_2d.zarr"),
+        "2D (proj.): transcripts assigned in 3D, reassigned to the 2D Proseg polygon containing them",
+    ),
+    "2d_proj_all": (
+        os.path.join(proseg_path, "projected_2d", "with_repositioning",
+                     "xenium_mouse_brain_proseg3_segtraq_projected_2d_all.zarr"),
+        "2D (proj. all): all transcripts reassigned to the 2D Proseg polygons",
+    ),
 }
 
 rule all:
     input:
         os.path.join(reference_path, "mouse_brain_final.h5ad"),
-        directory(os.path.join(xenium_path, "xenium_mouse_brain.zarr")),
+        os.path.join(xenium_path, "xenium_mouse_brain.zarr"),
         expand(
             os.path.join(proseg_path, "{mode}", "xenium_mouse_brain_proseg3_segtraq.zarr"),
             mode=PROSEG_MODES,
@@ -40,11 +59,11 @@ rule all:
         expand(
             os.path.join(
                 proseg_path,
-                "reassigned_3d_rescued_to_2d",
+                "projected_2d",
                 "{pair}",
-                "xenium_mouse_brain_proseg3_segtraq_rescued.zarr",
+                "xenium_mouse_brain_proseg3_segtraq_projected_2d.zarr",
             ),
-            pair=REASSIGN_PAIRS.keys(),
+            pair=PROJECT_2D_MODES.keys(),
         ),
         expand(
             os.path.join(
@@ -55,6 +74,7 @@ rule all:
             ),
             pair=PROJECT_2D_MODES.keys(),
         ),
+        expand(os.path.join(archive_path, "segtraq_volume_{name}.zip"), name=ARCHIVES.keys()),
         
 rule download_and_unzip_data:
     output:
@@ -242,3 +262,17 @@ rule run_segtraq_projected_all:
         "envs/segtraq_sd.yaml"
     script:
         "scripts/05_run_segtraq.py"
+
+rule package_segtraq_zarr:
+    input:
+        zarr=lambda wc: ARCHIVES[wc.name][0],
+    output:
+        archive=os.path.join(archive_path, "segtraq_volume_{name}.zip"),
+    params:
+        description=lambda wc: ARCHIVES[wc.name][1],
+    wildcard_constraints:
+        name="|".join(ARCHIVES),
+    conda:
+        "envs/segtraq_sd.yaml"
+    script:
+        "scripts/08_package_segtraq_zarrs.py"

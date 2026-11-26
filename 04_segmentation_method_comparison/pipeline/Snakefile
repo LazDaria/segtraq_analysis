@@ -1,4 +1,11 @@
-"""Shared preparation, four segmentation methods, SpatialData and SegTraQ."""
+"""Segmentation method comparison (manuscript Results chapter 4: Fig. 4, Extended Data Fig. 10).
+
+Shared preparation, four segmentation methods (Xenium, Proseg, Segger, BIDCell), SpatialData
+conversion, SegTraQ, and a zip of the four SegTraQ-annotated objects for publication.
+
+    snakemake -n --profile profile   # dry run
+    snakemake --profile profile      # submit to SLURM
+"""
 import copy
 import os
 from pathlib import Path
@@ -45,10 +52,11 @@ SEGTRAQ_OUTPUTS = {
     method: f"{RESULTS_ROOT}/{method}/xenium_{SAMPLE}_{method}_segtraq.zarr"
     for method in ("xenium", "proseg", "segger", "bidcell")
 }
+ARCHIVE = f"{p(config['paths']['archive_path'])}/segtraq_segmentation_comparison_{SAMPLE}.zip"
 
 # Pass a separate configuration to the segmentation module; keep one owner for
 # dataset preparation and preserve the module's independently runnable defaults.
-with open(workflow.source_path("../../bidcell_wo_cellpose/config/config.yaml")) as handle:
+with open(workflow.source_path("modules/bidcell_wo_cellpose/config.yaml")) as handle:
     bidcell_config = yaml.safe_load(handle)
 bidcell_config = copy.deepcopy(bidcell_config)
 bidcell_config["paths"]["work_root"] = p(config["paths"]["bidcell_work_root"])
@@ -80,11 +88,12 @@ export LD_LIBRARY_PATH=$SHIM:$(ls -d $NV/*/lib | tr '\\n' ':')${{LD_LIBRARY_PATH
 
 rule all:
     input:
-        list(SEGTRAQ_OUTPUTS.values())
+        list(SEGTRAQ_OUTPUTS.values()),
+        ARCHIVE,
 
 
 module bidcell_pipeline:
-    snakefile: "../../bidcell_wo_cellpose/Snakefile"
+    snakefile: "modules/bidcell_wo_cellpose/Snakefile"
     config: bidcell_config
 
 
@@ -305,7 +314,7 @@ rule bidcell_spatialdata:
         transcripts=f"{BIDCELL_RESULTS}/transcripts.csv",
         matrix=f"{BIDCELL_RESULTS}/cell_gene_matrix.csv",
         centroids=f"{BIDCELL_RESULTS}/centroids.csv",
-        template=workflow.source_path("../../bidcell_wo_cellpose/config/xenium_breast.yaml"),
+        template=workflow.source_path("modules/bidcell_wo_cellpose/xenium_breast.yaml"),
     output:
         zarr=directory(BIDCELL_ZARR),
     conda: "envs/bidcell_spatialdata.yaml"
@@ -362,3 +371,14 @@ rule run_segtraq_bidcell:
         run_rctd=config["segtraq"].get("run_rctd", True),
     conda: "envs/segtraq_env.yaml"
     script: "scripts/04_run_segtraq_bidcell.py"
+
+
+rule package_segtraq_zarrs:
+    input:
+        zarrs=list(SEGTRAQ_OUTPUTS.values()),
+    output:
+        archive=ARCHIVE,
+    params:
+        sample=SAMPLE,
+    conda: "envs/segtraq_env.yaml"
+    script: "scripts/05_package_segtraq_zarrs.py"
