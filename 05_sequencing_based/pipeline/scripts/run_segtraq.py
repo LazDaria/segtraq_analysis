@@ -61,7 +61,7 @@ else:
         shapes_key="cell_boundaries",
         shapes_cell_id_key="cell",
         nucleus_shapes_key="nucleus_boundaries",
-        filter_low_quality_transcripts=False,
+        filter_kwargs={"min_qv": None, "control_prefixes": ["DEPRECATED_"]},  # no quality values in Visium HD; drop deprecated probes
     )
 
 st.run_all(
