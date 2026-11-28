@@ -1,3 +1,0 @@
-[2026-09-10T11:31:48.570229+00:00] sample=proseg2 metric=similarity_top_bottom accessor=vl function=similarity_top_bottom
-[2026-09-10T11:31:48.578418+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
-[2026-09-10T11:32:05.523178+00:00] status=ok runtime_s=12.2142

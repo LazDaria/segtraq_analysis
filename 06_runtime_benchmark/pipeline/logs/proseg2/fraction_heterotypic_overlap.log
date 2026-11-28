@@ -1,3 +1,0 @@
-[2026-09-10T11:31:48.553776+00:00] sample=proseg2 metric=fraction_heterotypic_overlap accessor=vl function=fraction_heterotypic_overlap
-[2026-09-10T11:31:48.555232+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
-[2026-09-10T11:32:22.665314+00:00] status=ok runtime_s=13.8634

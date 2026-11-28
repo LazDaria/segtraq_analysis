@@ -1,3 +1,0 @@
-[2026-09-10T11:31:48.552509+00:00] sample=proseg2 metric=membrane_distance_skewness accessor=ps function=membrane_distance_skewness
-[2026-09-10T11:31:48.569129+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
-[2026-09-10T11:32:01.342778+00:00] status=ok runtime_s=8.2493
