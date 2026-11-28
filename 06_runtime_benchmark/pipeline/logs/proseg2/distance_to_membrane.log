@@ -1,3 +1,0 @@
-[2026-09-10T11:31:48.552021+00:00] sample=proseg2 metric=distance_to_membrane accessor=ps function=distance_to_membrane
-[2026-09-10T11:31:48.568331+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
-[2026-09-10T11:32:01.558377+00:00] status=ok runtime_s=8.4647

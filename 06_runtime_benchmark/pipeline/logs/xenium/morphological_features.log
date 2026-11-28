@@ -1,3 +1,0 @@
-[2026-07-23T13:04:48.259632+00:00] sample=xenium metric=morphological_features accessor=bl function=morphological_features
-[2026-07-23T13:04:48.260724+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/xenium.zarr
-[2026-07-23T13:05:22.294207+00:00] status=ok runtime_s=2.3873

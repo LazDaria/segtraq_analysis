@@ -1,3 +1,0 @@
-[2026-08-05T13:13:14.871043+00:00] sample=proseg2 metric=similarity_center_border accessor=rs function=similarity_center_border
-[2026-08-05T13:13:14.872605+00:00] Reading SpatialData from /g/huber/projects/CODEX/segtraq/data/20260204_SegTraQ_sdata/xenium_5K_data/proseg2.zarr
-[2026-08-05T13:13:37.290923+00:00] status=ok runtime_s=18.4116
