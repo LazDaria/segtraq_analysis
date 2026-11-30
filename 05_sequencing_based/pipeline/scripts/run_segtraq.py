@@ -39,7 +39,7 @@ if method == "visium":
         shapes_cell_id_key="cell_id",
         nucleus_shapes_key=f"{dataset}_nucleus_segmentations",
         nucleus_shapes_cell_id_key="cell_id",
-        filter_low_quality_transcripts=False,
+        filter_kwargs={"min_qv": None, "control_prefixes": ["DEPRECATED_"]},  # no quality values in Visium HD; drop deprecated probes
     )
 
 else:
