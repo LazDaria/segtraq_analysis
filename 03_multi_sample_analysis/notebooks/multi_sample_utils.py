@@ -148,6 +148,9 @@ def load_fovs(paths=None):
             row[f"{col}_med"] = obs[col].median() if col in obs else np.nan
         row["contamination_strength_mean"] = obs.contamination_strength.mean()
         row["border_admixture_sig_mean"] = significant_border_admixture(obs)
+        # permutation-corrected top-bottom similarity (< 0 = less similar than expected); NaN = cell not evaluated
+        row["similarity_top_bottom_mean"] = (pd.to_numeric(obs.similarity_top_bottom, errors="coerce").mean()
+                                             if "similarity_top_bottom" in obs else np.nan)
         row["dapi"] = obs["Mean.DAPI"].median()
         rows[fov] = row
     if missing:
