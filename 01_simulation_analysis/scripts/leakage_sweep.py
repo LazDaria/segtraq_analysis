@@ -43,52 +43,102 @@ CELL_ID_KEY = "cell_id"
 TABLE_CELL_ID_KEY = "instance_id"
 GENE_KEY = "feature_name"
 CELLTYPE_KEY = "celltype"
+LEAKED_KEY = "is_leaked"
+
+# Cell status. "receiver" = receiver cell that received >= 1 leaked transcript
+# in at least one simulation of the sweep; "other" = receiver cell that never did.
+STATUS_KEY = "sender_neighbor_status"
+STATUS_CATEGORIES = ["sender", "receiver", "other"]
+# Cell type whose simulated markers each status uses for the status-level
+# contamination matrices.
+STATUS_CELLTYPE = {"sender": "sender", "receiver": "receiver", "other": "receiver"}
+# table.uns keys of the status-level contamination results (SegTraQ's own
+# cell-type-level matrices are kept under their usual keys).
+STATUS_UNS_PREFIX = "status_"
 
 
-def annotate_sender_neighbors(
+def contaminated_receiver_ids(sdata) -> set[str]:
+    """IDs of receiver cells that contain at least one leaked transcript."""
+    tx = sdata.points[POINTS_KEY][[CELL_ID_KEY, LEAKED_KEY]].compute()
+    hit = set(tx.loc[tx[LEAKED_KEY] == 1, CELL_ID_KEY].dropna().astype(str))
+    obs = sdata.tables[TABLE_KEY].obs
+    receiver_ids = set(obs.loc[obs[CELLTYPE_KEY].eq("receiver"), TABLE_CELL_ID_KEY].astype(str))
+    return hit & receiver_ids
+
+
+def annotate_leakage_status(
     sdata,
+    contaminated_ids: set[str],
     shapes_key=CELLS_KEY,
     table_key=TABLE_KEY,
     cell_id_key=TABLE_CELL_ID_KEY,
     celltype_key=CELLTYPE_KEY,
-    output_key="sender_neighbor_status",
+    output_key=STATUS_KEY,
 ):
-    """Label receivers according to whether they touch a sender cell."""
-    shapes = sdata.shapes[shapes_key].copy()
+    """Label cells as sender, receiver (contaminated) or other (uncontaminated receiver).
+
+    ``contaminated_ids`` is the union over all leakage probabilities of receiver
+    cells that received a leaked transcript, so the label is identical in every
+    object of the sweep (all share the same cell layout).
+    """
     obs = sdata.tables[table_key].obs
-
-    receivers = shapes.loc[shapes[celltype_key].eq("receiver"), ["geometry"]]
-    senders = shapes.loc[shapes[celltype_key].eq("sender"), ["geometry"]]
-
-    pairs = gpd.sjoin(
-        receivers,
-        senders,
-        how="left",
-        predicate="intersects",
-    )
-    receiver_ids_with_sender = set(
-        pairs.index[pairs["index_right"].notna()].astype(str)
-    )
 
     status = pd.Series("sender", index=obs.index, dtype="object")
     is_receiver = obs[celltype_key].eq("receiver")
     status.loc[is_receiver] = np.where(
-        obs.loc[is_receiver, cell_id_key].astype(str).isin(receiver_ids_with_sender),
-        "neighbors sender",
-        "does not neighbor sender",
+        obs.loc[is_receiver, cell_id_key].astype(str).isin(contaminated_ids),
+        "receiver",
+        "other",
     )
+    obs[output_key] = pd.Categorical(status, categories=STATUS_CATEGORIES)
 
-    categories = ["neighbors sender", "does not neighbor sender", "sender"]
-    obs[output_key] = pd.Categorical(status, categories=categories)
-
-    status_by_id = (
-        obs.assign(_id=obs[cell_id_key].astype(str))
-        .set_index("_id")[output_key]
-    )
+    shapes = sdata.shapes[shapes_key].copy()
+    status_by_id = obs.assign(_id=obs[cell_id_key].astype(str)).set_index("_id")[output_key]
     shapes[output_key] = shapes.index.astype(str).map(status_by_id)
     sdata.shapes[shapes_key] = shapes
 
     return sdata
+
+
+def add_status_contamination(st, markers):
+    """SegTraQ contamination strength with the cell status as the cell type.
+
+    Each status uses the simulated markers of its cell type (STATUS_CELLTYPE).
+    The two source-target matrices (rows = source, columns = target status) are
+    stored in table.uns with the STATUS_UNS_PREFIX; SegTraQ's cell-type
+    matrices and per-cell values are not changed (inplace=False). Uses the
+    spatial neighbor graph that run_supervised already stored.
+    Written for SegTraQ >= 0.0.8 (st.sp.contamination_strength, three return values).
+    """
+    status_markers = {status: markers[celltype] for status, celltype in STATUS_CELLTYPE.items()}
+    per_cell, strength, evaluable = st.sp.contamination_strength(
+        cell_type_key=STATUS_KEY,
+        markers=status_markers,
+        inplace=False,
+    )
+    order = list(STATUS_CATEGORIES)
+    matrices = {
+        "contamination_strength_matrix": strength,
+        "contamination_evaluable_cells_matrix": evaluable,
+    }
+    table = st.sdata.tables[TABLE_KEY]
+    for key, matrix in matrices.items():
+        table.uns[STATUS_UNS_PREFIX + key] = matrix.reindex(index=order, columns=order)
+
+    # Sanity check: receiver and other cells can only be contaminated by senders,
+    # so each sender -> target entry must equal the mean per-cell strength of the
+    # evaluable target cells (this also guards against a changed return order).
+    status = table.obs.set_index(TABLE_CELL_ID_KEY)[STATUS_KEY].astype(str)
+    per_cell = per_cell.assign(status=per_cell[TABLE_CELL_ID_KEY].astype(str).map(status))
+    for target in ("receiver", "other"):
+        values = per_cell.loc[per_cell.status.eq(target), "contamination_strength"].dropna()
+        expected = values.mean() if len(values) else np.nan
+        stored = table.uns[STATUS_UNS_PREFIX + "contamination_strength_matrix"].loc["sender", target]
+        n_stored = table.uns[STATUS_UNS_PREFIX + "contamination_evaluable_cells_matrix"].loc["sender", target]
+        if not (np.allclose(stored, expected, equal_nan=True) and (len(values) == n_stored or len(values) == 0)):
+            raise RuntimeError(f"status contamination sender -> {target}: matrix {stored} ({n_stored} cells) "
+                               f"!= per-cell mean {expected} ({len(values)} cells)")
+    return table.uns[STATUS_UNS_PREFIX + "contamination_strength_matrix"]
 
 
 def get_shapes(sdata) -> gpd.GeoDataFrame:
@@ -297,7 +347,7 @@ def simulate_leakage(leakage, output_dir: Path, seed=SEED, adata_ref=None):
     sdata = simulator.save_spatialdata(raw_path, overwrite=True)
 
     sdata = pseudo_segmentation(sdata)
-    sdata = annotate_sender_neighbors(sdata)
+    contaminated = contaminated_receiver_ids(sdata)
 
     # Preserve raw baseline counts before SegTraQ processes the object.
     if adata_ref is None:
@@ -308,10 +358,8 @@ def simulate_leakage(leakage, output_dir: Path, seed=SEED, adata_ref=None):
     markers = markers_from_sim(sdata.tables[TABLE_KEY].var)
     st = run_segtraq(sdata, adata_ref, markers)
 
-    output_path = output_dir / f"sdata_leakage_{leakage:.1f}.zarr"
-    st.sdata.write(output_path, overwrite=True)
-    shutil.rmtree(raw_path)
-    return st, adata_ref
+    # Written in main() once the cell status is known from all leakage values.
+    return st, adata_ref, contaminated, raw_path, markers
 
 
 def main():
@@ -323,21 +371,49 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     adata_ref = None
-    manifest_rows = []
+    results = {}
+    contaminated = set()
 
     for leakage in LEAKAGE_VALUES:
         print(f"\nLeakage = {leakage:.1f}")
-        st, adata_ref = simulate_leakage(
+        st, adata_ref, contaminated_here, raw_path, markers = simulate_leakage(
             leakage,
             args.output_dir,
             seed=args.seed,
             adata_ref=adata_ref,
         )
+        results[leakage] = (st, raw_path, markers)
+        contaminated |= contaminated_here
+
+    print(f"\n{len(contaminated)} receiver cells received leaked transcripts")
+
+    manifest_rows = []
+    for leakage, (st, raw_path, markers) in results.items():
+        annotate_leakage_status(st.sdata, contaminated)
+
+        # Sanity check: no leaked transcript may sit in an "uncontaminated" receiver.
+        obs = st.sdata.tables[TABLE_KEY].obs
+        clean_ids = set(obs.loc[obs[STATUS_KEY].eq("other"),
+                                TABLE_CELL_ID_KEY].astype(str))
+        tx = st.sdata.points[POINTS_KEY][[CELL_ID_KEY, LEAKED_KEY]].compute()
+        n_bad = tx.loc[tx[LEAKED_KEY] == 1, CELL_ID_KEY].astype(str).isin(clean_ids).sum()
+        if n_bad:
+            raise RuntimeError(f"leakage {leakage:.1f}: {n_bad} leaked transcripts "
+                               "in receivers labelled 'other'")
+
+        strength = add_status_contamination(st, markers)
+        print(f"\nLeakage = {leakage:.1f}: status contamination strength (rows: source, columns: target)")
+        print(strength.round(4).to_string())
+
+        output_path = args.output_dir / f"sdata_leakage_{leakage:.1f}.zarr"
+        st.sdata.write(output_path, overwrite=True)
+        shutil.rmtree(raw_path)
+
         table = st.sdata.tables[TABLE_KEY]
         manifest_rows.append(
             {
                 "experiment": f"leakage_{leakage:.1f}",
-                "path": str(args.output_dir / f"sdata_leakage_{leakage:.1f}.zarr"),
+                "path": str(output_path),
                 "n_cells": table.n_obs,
                 "n_genes": table.n_vars,
             }
