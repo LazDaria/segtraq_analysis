@@ -168,11 +168,9 @@ def run_segtraq(
 ) -> None:
     """Run the same SegTraQ modules as in the morphology sweep."""
     st.run_baseline()
-    st.run_clustering_stability(
+    st.run_cluster_separability(
         adata_ref=adata_ref, 
         ref_cell_type=CELLTYPE_KEY,
-        purity_kwargs={"resolution": 0.2},
-        ari_kwargs={"resolution": 0.2},
     )
     st.run_region_similarity()
     st.run_supervised(markers=markers, adata_ref=adata_ref, ref_cell_type=CELLTYPE_KEY, run_rctd=True)

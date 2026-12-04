@@ -277,11 +277,9 @@ def run_segtraq(sdata, adata_ref, markers):
 
 
     st.run_baseline()
-    st.run_clustering_stability(
+    st.run_cluster_separability(
         adata_ref=adata_ref,
         ref_cell_type=CELLTYPE_KEY,
-        purity_kwargs={"resolution": 0.05},
-        ari_kwargs={"resolution": 0.05},
     )
     st.run_region_similarity(     
         similarity_nucleus_cell_kwargs={"n_permutations": 1000},
