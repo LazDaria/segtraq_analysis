@@ -6,7 +6,7 @@ Figures 1–6.
 
 Simulated data are generated with
 [STPuppeteer](https://stpuppeteer.readthedocs.io) and evaluated with
-SegTraQ v0.0.8. There are three sweeps:
+SegTraQ v0.0.9. There are three sweeps:
 
 | Sweep | Script | Conditions |
 |---|---|---|

@@ -15,7 +15,7 @@ Xenium nucleus segmentation and the same transcripts.
 | BIDCell | v1.0.3, seeded with the Xenium nuclei instead of Cellpose (`pipeline/modules/bidcell_wo_cellpose`) |
 
 The reference is the scFFPE-seq dataset of Janesick et al. (GSM7782698),
-with cell types from Zenodo record 10076046. SegTraQ v0.0.8 runs all modules
+with cell types from Zenodo record 10076046. SegTraQ v0.0.9 runs all modules
 on each segmentation.
 
 ## Layout

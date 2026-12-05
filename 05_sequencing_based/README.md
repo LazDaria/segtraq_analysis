@@ -19,7 +19,7 @@ inflammatory, VEGFA+), tumour cells are merged with malignant cells lining
 cysts, and tumour-associated fibroblasts are merged with stromal-associated
 fibroblasts.
 
-SegTraQ v0.0.8 runs all modules, with these settings:
+SegTraQ v0.0.9 runs all modules, with these settings:
 - transcript quality filtering disabled, because bins carry no quality values
 - border ring of the border admixture score set to 0.3 instead of 0.2 times
   the cell radius
