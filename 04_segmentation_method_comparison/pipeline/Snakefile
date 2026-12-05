@@ -245,6 +245,7 @@ rule install_segger:
         touch(f"{SEGGER_DIR}/.installed"),
     params:
         dir=SEGGER_DIR,
+        commit=config["segger"]["commit"],
     shell:
         """
         export PATH="$HOME/.pixi/bin:$PATH"
@@ -254,7 +255,10 @@ rule install_segger:
         if [ ! -d {params.dir:q}/.git ]; then
             git clone https://github.com/dpeerlab/segger.git {params.dir:q}
         fi
-        cd {params.dir:q} && pixi install -e cuda121
+        cd {params.dir:q}
+        git fetch origin
+        git checkout {params.commit}
+        pixi install -e cuda121
         """
 
 

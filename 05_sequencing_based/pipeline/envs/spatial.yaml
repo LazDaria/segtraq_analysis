@@ -10,4 +10,4 @@ dependencies:
     - spatialdata-io==0.7.1
     - scanpy==1.12.6   # 1.12.1 calls csr_array.getnnz, removed in scipy 1.18, so clustering stability was skipped
     - leidenalg
-    - "segtraq[rctd] @ git+https://github.com/LazDaria/SegTraQ.git@v0.0.8"
+    - "segtraq[rctd] @ git+https://github.com/LazDaria/SegTraQ.git@a4cfe66aba103959a8803f61d8cda33fb753be10"

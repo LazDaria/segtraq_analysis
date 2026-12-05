@@ -9,6 +9,7 @@ import segtraq
 import spatialdata as sd
 import scanpy as sc
 import anndata as ad
+import pandas as pd
 
 #ad.settings.allow_write_nullable_strings = True
 
@@ -33,7 +34,6 @@ filter_kwargs = {
         "UnassignedCodeword_",
         "Intergenic_Region_",
     ),
-    "control_genes": (),
     "inplace": True,
 }
 st = segtraq.SegTraQ(sdata, images_key=None, points_cell_id_key='cell_ID', points_z_key='z_raw', points_gene_key='target', 
@@ -56,6 +56,14 @@ sc.tl.pca(adata)
 sc.pp.neighbors(adata)
 sc.tl.umap(adata)
 st.sdata.tables['table'] = adata
+
+for table in st.sdata.tables.values():
+    for df in (table.obs, table.var):
+        if isinstance(df.index.dtype, pd.StringDtype):
+            df.index = df.index.astype(object)
+        for col in df.columns:
+            if isinstance(df[col].dtype, pd.StringDtype):
+                df[col] = df[col].astype(object)
 
 # write result to zarr
 st.sdata.write(output_path)

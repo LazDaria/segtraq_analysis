@@ -40,6 +40,7 @@ bidcell:
 
 segger:
   min_counts: 10
+  commit: 85f2cce753e4f688a78f8943f12afb044639a879
 
 segtraq:
   run_rctd: true

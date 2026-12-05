@@ -185,7 +185,7 @@ OBS_METRICS = [
     "marker_balanced_accuracy",
     "contamination_strength",
     "distance_to_cell_membrane_norm_all_genes",
-    "distance_to_cell_centroid_norm_all_genes",
+    "centroid_offset_cell_norm_all_genes",
     "perc_nucleus_all_genes",
     "perc_cytoplasm_all_genes",
     "perc_outside_cell_all_genes",
@@ -195,9 +195,7 @@ OBS_METRICS = [
 UNS_METRICS = [
     "perc_unassigned_transcripts",
     "silhouette_score_transferred_cell_type",
-    "mean_purity_leiden",
     "connectedness_transferred_cell_type",
-    "mean_ari_leiden",
 ]
 
 SIGNIFICANCE_PAIRS = {
@@ -235,15 +233,13 @@ METRIC_INFO_BY_MODULE = {
         "mean_mecr_coexpression_fraction": "Mean coexpression fraction",
         "perc_significant_coexpressed": "% sign. co-expressed marker-pairs",
     },
-    "Clustering stability": {
-        "silhouette_score_transferred_cell_type": "Silhouette score",
-        "mean_purity_leiden": "Mean purity",
-        "connectedness_transferred_cell_type": "Cluster connectedness",
-        "mean_ari_leiden": "Mean ARI",
+    "Cluster separability": {
+        "silhouette_score_transferred_cell_type": "Silhouette score (cell types)",
+        "connectedness_transferred_cell_type": "Connectedness (cell types)",
     },
     "Point statistics": {
         "mean_distance_to_cell_membrane_norm_all_genes": "Distance to membrane",
-        "mean_distance_to_cell_centroid_norm_all_genes": "Distance to centroid",
+        "mean_centroid_offset_cell_norm_all_genes": "Centroid offset",
         "mean_perc_nucleus_all_genes": "% in nucleus",
         "mean_perc_cytoplasm_all_genes": "% in cytoplasm",
         "mean_perc_outside_cell_all_genes": "% outside cell",
