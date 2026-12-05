@@ -7,7 +7,7 @@ Code to reproduce the analyses and figures of
 > *(preprint link: TODO)*<br>
 > \* equal contribution
 
-All analyses use [SegTraQ](https://github.com/LazDaria/SegTraQ) v0.0.8.
+All analyses use [SegTraQ](https://github.com/LazDaria/SegTraQ) v0.0.9.
 
 ## Contents
 
