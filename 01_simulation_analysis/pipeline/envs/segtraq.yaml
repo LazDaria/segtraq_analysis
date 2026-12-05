@@ -6,8 +6,7 @@ dependencies:
   - python=3.12
   - pip
   - pip:
-    # renamed distance_to_centroid to centroid_offset
-    - "segtraq[rctd] @ git+https://github.com/LazDaria/SegTraQ.git@a4cfe66aba103959a8803f61d8cda33fb753be10"
+    - segtraq[rctd]==0.0.9
     # STPuppeteer v0.1.0 (branch segTraQ, commit 6fcd9e3). The GitHub repository
     # is not public yet, so this installs from the local clone; switch to the
     # public URL once it is released.

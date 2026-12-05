@@ -11,4 +11,4 @@ dependencies:
     - scanpy==1.12.3
     - leidenalg
     - rctd-py==0.4.0
-    - "segtraq @ git+https://github.com/LazDaria/SegTraQ.git@a4cfe66aba103959a8803f61d8cda33fb753be10"
+    - segtraq[rctd]==0.0.9

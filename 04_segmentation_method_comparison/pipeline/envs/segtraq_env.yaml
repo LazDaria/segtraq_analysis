@@ -9,5 +9,5 @@ dependencies:
     - spatialdata==0.8.0
     - spatialdata-io
     - scipy<1.14
-    - "segtraq[rctd] @ git+https://github.com/LazDaria/SegTraQ.git@a4cfe66aba103959a8803f61d8cda33fb753be10"
+    - segtraq[rctd]==0.0.9
     - leidenalg
