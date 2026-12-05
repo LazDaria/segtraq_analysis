@@ -14,7 +14,7 @@ set-resources:
         slurm_partition: bigmem
         runtime: 6000
     create_reference:
-        slurm_partition: htc-el8
+        slurm_partition: bigmem
         mem_mb: 64000
         cpus_per_task: 16
     create_xenium_spatialdata:
