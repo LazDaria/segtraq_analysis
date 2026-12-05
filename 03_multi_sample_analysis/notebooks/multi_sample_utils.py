@@ -43,8 +43,7 @@ P_THR = 0.05        # border admixture counts as significant below this p-value
 DEPTH_THR = 100     # FOVs with a median below this many transcripts per cell are low-depth
 
 UNS_METRICS = ["num_cells", "num_transcripts", "perc_unassigned_transcripts",
-               "connectedness_transferred_cell_type", "silhouette_score_transferred_cell_type",
-               "mean_purity_leiden", "mean_ari_leiden"]
+               "connectedness_transferred_cell_type", "silhouette_score_transferred_cell_type"]
 OBS_MEDIAN_METRICS = ["transcript_count", "gene_count", "marker_balanced_accuracy", "rctd_contamination"]
 
 # -----------------------------------------------------------------------------
