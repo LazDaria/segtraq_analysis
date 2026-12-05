@@ -40,7 +40,7 @@ data/03_multi_sample_analysis/
 ## 1. Run the pipeline
 
 This needs Snakemake 9 with `snakemake-executor-plugin-slurm`. Conda builds
-the environments from `pipeline/envs/`. SegTraQ v0.0.8 is installed in
+the environments from `pipeline/envs/`. SegTraQ v0.0.9 is installed in
 `env_2.yaml`.
 
 ```bash
