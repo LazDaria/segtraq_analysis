@@ -39,7 +39,6 @@ def repo_relative(path) -> Path:
 # Analysis settings shared by the figures
 # -----------------------------------------------------------------------------
 
-P_THR = 0.05        # border admixture counts as significant below this p-value
 DEPTH_THR = 100     # FOVs with a median below this many transcripts per cell are low-depth
 
 UNS_METRICS = ["num_cells", "num_transcripts", "perc_unassigned_transcripts",
@@ -114,15 +113,11 @@ def uns_scalar(uns, key) -> float:
     return float(np.asarray(uns[key])) if key in uns else np.nan
 
 
-def significant_border_admixture(obs, p_thr=P_THR) -> float:
-    """Mean border-admixture score over cells, counting non-significant (p >= p_thr) or negative scores as 0."""
-    p = pd.to_numeric(obs.border_admixture_p_value, errors="coerce")
+def mean_border_admixture(obs) -> float:
+    """Mean border-admixture score over all cells with a score (no significance or sign filter)."""
     score = pd.to_numeric(obs.border_admixture_score, errors="coerce")
-    valid = np.isfinite(p) & np.isfinite(score)
-    if not valid.any():
-        return np.nan
-    significant = (p < p_thr) & (score > 0)
-    return np.where(significant[valid], score[valid], 0).mean()
+    valid = np.isfinite(score)
+    return score[valid].clip(lower=0).mean() if valid.any() else np.nan
 
 
 def load_fovs(paths=None):
@@ -146,7 +141,7 @@ def load_fovs(paths=None):
         for col in OBS_MEDIAN_METRICS:
             row[f"{col}_med"] = obs[col].median() if col in obs else np.nan
         row["contamination_strength_mean"] = obs.contamination_strength.mean()
-        row["border_admixture_sig_mean"] = significant_border_admixture(obs)
+        row["border_admixture_mean"] = mean_border_admixture(obs)
         # permutation-corrected top-bottom similarity (< 0 = less similar than expected); NaN = cell not evaluated
         row["similarity_top_bottom_mean"] = (pd.to_numeric(obs.similarity_top_bottom, errors="coerce").mean()
                                              if "similarity_top_bottom" in obs else np.nan)
