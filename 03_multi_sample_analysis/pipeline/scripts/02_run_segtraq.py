@@ -1,9 +1,14 @@
 import os
+import shutil
+import atexit
 import tempfile
 
-# numba caches compiled functions next to the installed package by default, i.e. in the shared conda
-# environment; parallel jobs writing there at the same time fail with "Stale file handle" on NFS.
-os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(os.environ.get("TMPDIR", tempfile.gettempdir()), "numba-cache"))
+# numba caches compiled functions next to the installed package (the shared conda env); parallel jobs
+# writing there at once fail on NFS. Give every process its own fresh cache dir, overriding any
+# value inherited from the environment. Must run before anything imports numba.
+_numba_cache = tempfile.mkdtemp(prefix="numba-cache-", dir=os.environ.get("TMPDIR") or None)
+os.environ["NUMBA_CACHE_DIR"] = _numba_cache
+atexit.register(shutil.rmtree, _numba_cache, ignore_errors=True)
 
 import segtraq
 import spatialdata as sd
