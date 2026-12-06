@@ -2,6 +2,7 @@
 import os
 import re
 import tempfile
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,7 @@ import pyarrow.parquet as pq
 import geopandas as gpd
 from anndata import AnnData
 from scipy.sparse import csr_matrix
-from shapely.geometry import MultiPoint
+from shapely.geometry import Polygon
 from skimage.transform import estimate_transform
 from spatialdata import SpatialData
 from spatialdata.models import PointsModel, TableModel, ShapesModel
@@ -40,10 +41,19 @@ def create_spatialdata_for_single_roi(sdata, roi):
 
 
 def build_polygon(group):
-    points = list(zip(group["x_local_px"], group["y_local_px"]))
-    if len(points) >= 3:
-        return MultiPoint(points).convex_hull
-    return None
+    """Cell outline from its boundary vertices, in the order given in the polygons file."""
+    coords = group[["x_local_px", "y_local_px"]].to_numpy(dtype=float)
+    # drop a repeated closing vertex; shapely closes the ring itself
+    if len(coords) > 1 and (coords[0] == coords[-1]).all():
+        coords = coords[:-1]
+    if len(coords) < 3:
+        return None
+    poly = Polygon(coords)
+    if not poly.is_valid:
+        poly = poly.buffer(0)  # repairs self-intersections; returns Polygon or MultiPolygon
+    if poly.is_empty:
+        return None
+    return poly
 
 
 def apply_affine_to_points(points: np.ndarray, matrix: np.ndarray) -> np.ndarray:
@@ -241,38 +251,45 @@ def cosmx(
                     )
 
     # read polygons as shapes
+    # pandas (not gpd.read_file) so that fov/cellID/coordinates are numeric, not text
+    polygons = pd.read_csv(
+        polygons_file,
+        usecols=[CosmxKeys.FOV.value, "cellID", "x_local_px", "y_local_px"],
+    )
     shapes = {}
-    with tempfile.TemporaryDirectory() as tmpdir:
-        gdf = gpd.read_file(polygons_file)
-        gdf.to_parquet(Path(tmpdir) / "polygons.parquet")
-        ptable = pq.read_table(Path(tmpdir) / "polygons.parquet")
-        for fov in fovs_counts:
-            aff = affine_transforms_to_global[fov]
-            sub_table = ptable.filter(pa.compute.equal(ptable.column(CosmxKeys.FOV), str(fov))).to_pandas()
-            if len(sub_table) == 0:
-                continue
-            sub_table["cellID"] = sub_table["cellID"].astype("category")
+    for fov in fovs_counts:
+        aff = affine_transforms_to_global[fov]
+        sub_table = polygons[polygons[CosmxKeys.FOV] == int(fov)]
+        if len(sub_table) == 0:
+            continue
 
-            # converting the format into a valid geopandas df
-            poly_series = (
-                sub_table.groupby(["fov", "cellID"], observed=True)
-                .apply(build_polygon, include_groups=False)
-                .dropna()
-            )
+        # one polygon per cell; groupby keeps the file's vertex order within each cell
+        geoms = {
+            int(cell_id): build_polygon(group)
+            for cell_id, group in sub_table.groupby("cellID", sort=True)
+        }
+        geoms = {cell_id: g for cell_id, g in geoms.items() if g is not None}
 
-            gdf = gpd.GeoDataFrame(
-                poly_series.reset_index(name="geometry"),
-                geometry="geometry",
-            )
-            gdf["cellID"] = gdf["cellID"].astype(int)
+        # the index must equal the table's instance_key (cell_ID): that is how
+        # spatialdata links each table row to its shape
+        gdf = gpd.GeoDataFrame(
+            {"cellID": np.fromiter(geoms.keys(), dtype=np.int64)},
+            geometry=list(geoms.values()),
+            index=pd.Index(np.fromiter(geoms.keys(), dtype=np.int64)),
+        )
 
-            shapes[f"{fov}_shapes"] = ShapesModel.parse(
-                gdf,
-                transformations={
-                    fov: Identity(),
-                    "global": aff,
-                },
-            )
+        table_ids = set(table.obs.loc[table.obs[CosmxKeys.FOV].astype(str) == fov, CosmxKeys.INSTANCE_KEY])
+        missing = table_ids - set(gdf.index)
+        if missing:
+            warnings.warn(f"FOV {fov}: {len(missing)} cells in the table have no polygon.", stacklevel=2)
+
+        shapes[f"{fov}_shapes"] = ShapesModel.parse(
+            gdf,
+            transformations={
+                fov: Identity(),
+                "global": aff,
+            },
+        )
 
     sdata = SpatialData(shapes=shapes, points=points, tables={"table": table})
     return _set_reader_metadata(sdata, "cosmx")
