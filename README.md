@@ -65,7 +65,7 @@ behind the chapter 4 panels to `data/04_segmentation_method_comparison/source_da
 ## SegTraQ-annotated data
 
 The [SpatialData](https://spatialdata.scverse.org) objects with all SegTraQ
-metrics are available at *(Zenodo DOI: TODO)*, one zip archive per chapter.
+metrics are available from BioStudies under accession [S-BSST3610](https://doi.org/10.6019/S-BSST3610).
 Download them to explore the metrics or to run the notebooks without running
 the pipelines. Each archive contains a `README.txt`; the pipelines write the
 same archives to `data/<chapter>/archives/`.
