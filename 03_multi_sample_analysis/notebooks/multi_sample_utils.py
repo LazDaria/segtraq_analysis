@@ -117,7 +117,7 @@ def mean_border_admixture(obs) -> float:
     """Mean border-admixture score over all cells with a score (no significance or sign filter)."""
     score = pd.to_numeric(obs.border_admixture_score, errors="coerce")
     valid = np.isfinite(score)
-    return score[valid].clip(lower=0).mean() if valid.any() else np.nan
+    return score[valid].mean() if valid.any() else np.nan
 
 
 def load_fovs(paths=None):
